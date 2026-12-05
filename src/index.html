@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="paper" data-route="home">
+<html data-proposal="C" lang="zh-CN" data-theme="paper" data-route="home">
 <head>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' file: data:; style-src 'self' 'unsafe-inline' file: data:; img-src 'self' file: data: blob:; media-src 'self' file: blob:; font-src 'self' file: data:; connect-src 'self' file: data:; frame-src 'none'; object-src 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#F7F4EC" id="metaTheme">
-<title>六爻书房</title>
+<title>静读书院 · 六爻书房设计预览</title>
 <script>
 (function () {
   try {
@@ -4162,6 +4162,13 @@ html[data-theme="jade"] .wheel-svg text{text-shadow:0 1px 2px rgba(0,0,0,.55)}
 /* ---------- 学习空间 v6：题签精装书封 + 笔记置顶 ---------- */
 #shelfOpen{display:block}
 .bv6-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.2vw,30px);padding:12px 0 8px}
+  .bv6-sec{margin-top:6px}
+  .bv6-sec-head{display:flex;align-items:center;gap:8px;width:100%;padding:10px 2px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;color:var(--ink);font:inherit;text-align:left}
+  .bv6-sec-head:hover{color:var(--accent)}
+  .bv6-sec-caret{font-size:11px;color:var(--ink-3);width:12px}
+  .bv6-sec-name{font-size:13.5px;letter-spacing:.08em}
+  .bv6-sec-count{margin-left:auto;font-size:11.5px;color:var(--ink-3)}
+  .bv6-sec .bv6-grid[hidden]{display:none}
 .bv6-item{display:flex;flex-direction:column;gap:10px;min-width:0}
 .bv6-cover{
   position:relative;display:block;width:100%;aspect-ratio:3/4;padding:0;text-align:left;
@@ -4356,6 +4363,9 @@ html.rail-min .theme-dot:hover::after,html.rail-min .theme-dot:focus-visible::af
   opacity:1;transform:translateY(-50%) translateX(0);
 }
 </style>
+<link rel="stylesheet" href="方案预览/common.css"><link rel="stylesheet" href="方案预览/C.css">
+<script src="方案预览/c-core.js"></script><link rel="stylesheet" href="方案预览/c-refine.css"><link rel="stylesheet" href="方案预览/c-polish.css">
+<script src="方案预览/c-lesson26.js"></script><script src="方案预览/c-dialog.js"></script><script src="方案预览/c-storage.js"></script><script src="方案预览/c-cases.js"></script><script src="方案预览/c-study.js"></script><script src="方案预览/c-lessons.js"></script><link rel="stylesheet" href="方案预览/c-product.css">
 </head>
 <body>
 <svg class="sr-only" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -4776,11 +4786,6 @@ html.rail-min .theme-dot:hover::after,html.rail-min .theme-dot:focus-visible::af
             <p class="doc-note"><svg aria-hidden="true"><use href="#i-info"/></svg>PDF 由应用内阅读器显示；若浏览器未内嵌显示，可用「用系统打开」在本机阅读器打开同一文件。</p>
           </div>
         </div>
-        <div class="rv5-pager" id="readerPager">
-          <button class="pg-btn" id="readerPrev" aria-label="上一页"><svg aria-hidden="true"><use href="#i-chevron-l"/></svg>上一页</button>
-          <span class="pg-num" id="readerPageNo">第 1 / 1 页</span>
-          <button class="pg-btn" id="readerNext" aria-label="下一页">下一页<svg aria-hidden="true"><use href="#i-chevron-r"/></svg></button>
-        </div>
       </section>
 
       <!-- ================= 课页（卦例讲解图 ↔ 录音，学习空间内打开） ================= -->
@@ -4819,7 +4824,7 @@ html.rail-min .theme-dot:hover::after,html.rail-min .theme-dot:focus-visible::af
           <section class="panel cast-panel cast-left" id="castPanel" aria-label="起卦">
             <p class="cast-head-kicker">起卦</p>
             <h1 class="cast-title">起卦</h1>
-            <p class="cast-dayline" id="castDayline">本日 — · 干支历 —</p>
+            <p class="cast-dayline" id="castDayline">本日 — · 黄历 —</p>
             <div class="cast-gender" role="group" aria-label="测事人性别">
               <span class="cg-label">测事人</span>
               <div class="seg" role="group" aria-label="男测女测">
@@ -5041,7 +5046,7 @@ html.rail-min .theme-dot:hover::after,html.rail-min .theme-dot:focus-visible::af
             <p class="sub">主题、背景、字体、同步与更新</p>
 
           </div>
-          <div class="view-head-side">本机存储<br>App <span class="num">v0.1.0</span></div>
+          <div class="view-head-side">本机存储<br>App <span class="num">v0.6.0</span></div>
         </div>
         <div class="settings-grid">
           <div class="set-col">
@@ -5191,7 +5196,7 @@ html.rail-min .theme-dot:hover::after,html.rail-min .theme-dot:focus-visible::af
             <p>自动检查</p>
             </div>
             <div class="version-line">
-            <span class="v">v0.1.0</span>
+            <span class="v">v0.6.0</span>
             <span class="tag">2026-11-23</span>
             </div>
             <div class="update-actions">
@@ -5987,6 +5992,7 @@ window.CBookEdits = (function () {
     };
   }
   function persist() {
+    if(window.CRestoringData)return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(persistPayload()));
     } catch (err) {
@@ -6011,27 +6017,19 @@ window.CBookEdits = (function () {
   function validPreset(p) { return ['theme', 'paper', 'mist', 'ink', 'wash'].indexOf(p) >= 0; }
 
   function sanitizeReading(raw) {
-    var out = { demo: { pct: 0, para: 1, at: 0 }, items: {}, recent: [] };
-    if (!raw || typeof raw !== 'object') return out;
-    if (raw.demo && typeof raw.demo === 'object') {
-      out.demo.pct = clamp(Number(raw.demo.pct) || 0, 0, 100);
-      out.demo.para = clamp(Math.round(Number(raw.demo.para) || 1), 1, 3);
-      out.demo.at = Number(raw.demo.at) || 0;
-    }
-    if (raw.items && typeof raw.items === 'object') {
-      Object.keys(raw.items).slice(0, 40).forEach(function (k) {
-        var it = raw.items[k];
-        if (!it || typeof it !== 'object') return;
-        out.items[k] = {
-          pct: clamp(Number(it.pct) || 0, 0, 100),
-          at: Number(it.at) || 0,
-          page: typeof it.page === 'number' ? it.page : 0,
-          kind: String(it.kind || ''),
-          name: String(it.name || '')
-        };
-      });
-    }
-    if (Array.isArray(raw.recent)) out.recent = raw.recent.slice(0, 8).map(String);
+    var out={demo:{pct:0,para:1,at:0,page:0},items:{},recent:[]};
+    if(!raw || typeof raw!=='object') return out;
+    var clean=function(it) {
+      var a=it.anchor;
+      return {pct:clamp(Number(it.pct)||0,0,100),at:Number(it.at)||0,page:Math.max(0,Number(it.page)||0),
+        kind:String(it.kind||''),name:String(it.name||''),chapter:String(it.chapter||''),
+        anchor:a&&Number.isFinite(a.offset)&&a.offset>=0?{offset:a.offset,quote:String(a.quote||'').slice(0,80),chart:!!a.chart}:null};
+    };
+    if(raw.demo&&typeof raw.demo==='object')out.demo=Object.assign({para:1},clean(raw.demo));
+    if(raw.items&&typeof raw.items==='object')Object.keys(raw.items).slice(0,40).forEach(function(k){
+      if(raw.items[k]&&typeof raw.items[k]==='object')out.items[k]=clean(raw.items[k]);
+    });
+    if(Array.isArray(raw.recent))out.recent=raw.recent.slice(0,8).map(String);
     return out;
   }
   var savedBg = stored.bg && typeof stored.bg === 'object' ? stored.bg : {};
@@ -6389,6 +6387,9 @@ window.CBookEdits = (function () {
   function setRoute(route, opts) {
     opts = opts || {};
     route = canonRoute(route);
+    if (state.cRailBeforeReading != null && (route !== 'study' || !state.readerOpen)) {
+      setRailMin(state.cRailBeforeReading); state.cRailBeforeReading = null;
+    }
     var prevRoute = state.lastRoute;
     if (state.route === 'study' && route !== 'study' && state.readerOpen) saveReaderPos();
     state.lastRoute = route;
@@ -6583,8 +6584,8 @@ window.CBookEdits = (function () {
     var counts = caseCounts();
     var rvN = $('#homeRevisitN'), rvS = $('#homeRevisitS');
     if (rvN) rvN.textContent = String(counts.revisit);
-    var rev = allCases().filter(function (c) { return c.revisit; })[0];
-    if (rvS) rvS.textContent = rev ? ('最近 · ' + rev.q.slice(0, 14) + ' · ' + shortDate(rev.date)) : '没有待回访的卦例';
+    var rev = allCases().filter(function (c) { return c.revisit; }).sort(function(a,b){return String(a.followUpAt||a.date).localeCompare(String(b.followUpAt||b.date));})[0];
+    if (rvS) rvS.textContent = rev ? (rev.q + (rev.followUpAt?' · 回访 '+rev.followUpAt.slice(5):' · '+shortDate(rev.date))) : '没有待回访的卦例';
     var cases = allCases();
     var cv = $('#homeCasesV'), cs = $('#homeCasesS');
     if (cv) cv.textContent = cases.length ? (cases[0].hex + (cases[0].change ? ' 之 ' + cases[0].change : '')) : '—';
@@ -6603,6 +6604,8 @@ window.CBookEdits = (function () {
     if (item) item.textContent = t.name;
     if (meta) meta.textContent = t.kind === 'demo' ? '公版引文演示' : (t.kind === 'book' ? '书架书籍' : '笔记');
     if (pct) pct.textContent = Math.round(p) + '%';
+    var key=readingKeyOf(t),raw=(key==='demo'?state.reading.demo:state.reading.items[key])||{};
+    window.CHomeReadingExtra && window.CHomeReadingExtra(p,raw.chapter||'');
   }
   function renderHome() {
     if (!state.wheel.built) {
@@ -6632,7 +6635,6 @@ window.CBookEdits = (function () {
   var wheelAnimRaf = 0, wheelPumpTimer = 0, wheelMinTimer = 0, wheelLastFrame = 0;
   function wheelFrameNow() {
     /* 每帧/每泵：四环自转 + 拖拽 + 回位衰减，全部只动 4 个 group 的 rotate（transform-only） */
-    applyRingAngles(wheelEpochAngles());
     var tw = state.wheel.tween;
     if (tw && !state.wheel.dragging) {
       var p = Math.min(1, (Date.now() - tw.t0) / (tw.dur || 500));
@@ -6642,28 +6644,7 @@ window.CBookEdits = (function () {
     }
   }
   function wheelAnimStart() {
-    if (!wheelMinTimer) {
-      /* 中心读数/宜忌卡按真实时间每分钟刷新（与转盘装饰速度无关） */
-      wheelMinTimer = setInterval(function () { wheelRefreshReadout(state.wheel.manual); }, 60000);
-    }
-    if (still()) return; /* 降级：不连续转，保持静止 */
-    if (state.wheel.animOn) return;
-    state.wheel.animOn = true;
-    var tick = function () {
-      if (!state.wheel.animOn) return;
-      wheelLastFrame = Date.now();
-      wheelAnimRaf = requestAnimationFrame(tick);
-      if (document.hidden) return;
-      wheelFrameNow();
-    };
-    wheelAnimRaf = requestAnimationFrame(tick);
-    /* rAF 被挂起（后台标签/部分无头环境）时的保底泵：200ms 一次，同样只动 transform */
-    if (!wheelPumpTimer) {
-      wheelPumpTimer = setInterval(function () {
-        if (!state.wheel.animOn || document.hidden) return;
-        if (Date.now() - wheelLastFrame > 1200) wheelFrameNow();
-      }, 200);
-    }
+    if (!wheelMinTimer) wheelMinTimer = setInterval(function () { wheelRefreshReadout(); }, 1000);
   }
   function wheelAnimStop() {
     state.wheel.animOn = false;
@@ -6673,19 +6654,7 @@ window.CBookEdits = (function () {
   }
 
   function currentJieqiName(date) {
-    var d = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
-    if (ENGINE && ENGINE.Solar) {
-      try {
-        var lunar = ENGINE.Solar.fromDate(d).getLunar();
-        var jq = lunar.getPrevJieQi(true);
-        if (jq && jq.getName) return String(jq.getName());
-      } catch (err) { /* 近似兜底 */ }
-    }
-    var a = computeAstro(d);
-    var mz = String(a.monthJian || '子').charAt(1);
-    var jie = { 寅: 0, 卯: 2, 辰: 4, 巳: 6, 午: 8, 未: 10, 申: 12, 酉: 14, 戌: 16, 亥: 18, 子: 20, 丑: 22 }[mz];
-    if (jie == null) jie = 0;
-    return JIEQI24[(jie + (d.getDate() >= 15 ? 1 : 0)) % 24];
+    return CCore.calendar(ENGINE, date || new Date()).current;
   }
   function jieqiStartOf(date) {
     if (ENGINE && ENGINE.Solar) {
@@ -6705,8 +6674,8 @@ window.CBookEdits = (function () {
     for (var i = 0; i < 60; i++) if (GZ60[i] === gz) return i;
     return 0;
   }
-  function wheelToday() {
-    var now = new Date();
+  function wheelToday(date) {
+    var now = date instanceof Date ? date : new Date();
     var a = computeAstro(now);
     var monthZhi = String(a.monthJian || '子').charAt(1);
     if (!/^[子丑寅卯辰巳午未申酉戌亥]$/.test(monthZhi)) monthZhi = '子';
@@ -6727,122 +6696,15 @@ window.CBookEdits = (function () {
     return GAN[(start + scIdx) % 10] + SHICHEN12[scIdx];
   }
   /* 四环装饰基准角（慢转，按单调时钟无漂移；纯装饰，不代表历法） */
-  function wheelEpochAngles(now) {
-    var s = (now && now.getTime ? now.getTime() : Date.now()) / 1000;
-    var norm = function (v) { return ((v % 360) + 360) % 360; };
-    return {
-      zhi: norm(s / WHEEL_PERIOD.zhi * 360 + WHEEL_PHASE.zhi),
-      hex: norm(s / WHEEL_PERIOD.hex * 360 + WHEEL_PHASE.hex),
-      jz: norm(s / WHEEL_PERIOD.jz * 360 + WHEEL_PHASE.jz),
-      jq: norm(s / WHEEL_PERIOD.jq * 360 + WHEEL_PHASE.jq)
-    };
-  }
+  function wheelEpochAngles() { return {zhi:0,hex:0,jz:0,jq:0}; }
   function setRing(id, deg) {
     var g = document.getElementById(id);
     if (g) g.setAttribute('transform', 'rotate(' + (deg || 0).toFixed(4) + ' 260 260)');
   }
-  function applyRingAngles(base) {
-    var m = state.wheel.manual || 0;
-    setRing('ring-zhi', (base.zhi || 0) + m * WHEEL_PARA.zhi);
-    setRing('ring-hex', (base.hex || 0) + m * WHEEL_PARA.hex);
-    setRing('ring-jz', (base.jz || 0) + m * WHEEL_PARA.jz);
-    setRing('ring-jq', (base.jq || 0) + m * WHEEL_PARA.jq);
-    setRing('ring-bagua', m * WHEEL_PARA.bagua);
-    setRing('ring-shan', m * WHEEL_PARA.shan);
-    setRing('ring-ticks', m * WHEEL_PARA.ticks);
+  function applyRingAngles() {
+    CCore.moveWheel(state.wheel.manual || 0);
   }
-  function renderWheel() {
-    var svg = $('#wheelSvg');
-    if (!svg) return;
-    var C = 260;
-    var s = '';
-    /* —— 静态三环：360°刻度 / 二十四山 / 八卦方位 —— */
-    var ticks = '';
-    for (var d = 0; d < 360; d++) {
-      var m5 = d % 5 === 0, m30 = d % 30 === 0;
-      ticks += '<line x1="260" y1="' + (m30 ? 14 : (m5 ? 17 : 20)) + '" x2="260" y2="26" transform="rotate(' + d + ' 260 260)" class="w-tk' + (m5 ? ' w-tk5' : '') + '"/>';
-    }
-    var degLbl = '';
-    for (var dl = 0; dl < 360; dl += 30) {
-      degLbl += '<text x="260" y="30" transform="rotate(' + dl + ' 260 260)" class="w-deg" text-anchor="middle">' + dl + '</text>';
-    }
-    var shanH = '';
-    for (var q7 = 0; q7 < 24; q7++) {
-      var a7 = -q7 * 15;
-      shanH += '<g class="w-cell shan-cell" transform="rotate(' + a7 + ' 260 260)">' +
-        '<line x1="260" y1="48" x2="260" y2="52" class="w-tick"/>' +
-        '<text x="260" y="64" class="w-shan" text-anchor="middle">' + SHAN24[q7] + '</text></g>';
-    }
-    var baguaH = '';
-    for (var q5 = 0; q5 < 8; q5++) {
-      var a5 = -q5 * 45;
-      baguaH += '<g class="w-cell bagua-cell" transform="rotate(' + a5 + ' 260 260)">' +
-        '<line x1="260" y1="72" x2="260" y2="74" class="w-tick"/>' +
-        '<text x="260" y="96" class="w-bagua" text-anchor="middle">' + BAGUA8[q5] + '</text></g>';
-    }
-    s += '<g id="ring-ticks">' + ticks + '</g>';
-    s += '<g id="ring-deg">' + degLbl + '</g>';
-    s += '<g id="ring-shan">' + shanH + '</g>';
-    s += '<g id="ring-bagua">' + baguaH + '</g>';
-    /* —— 旋转四环：二十四节气（1 年/圈） / 六十甲子（60 天/圈） / 六十四卦（64 天/圈） / 十二值神（12 天/圈） —— */
-    var jqH = '';
-    for (var j = 0; j < 24; j++) {
-      var aj = -j * 15;
-      var jn = JIEQI24[j];
-      var dja = ((aj % 360) + 360) % 360;
-      var flip = dja > 90 && dja < 270;
-      jqH += '<g class="w-cell jieqi-cell" data-jieqi="' + jn + '" transform="rotate(' + aj + ' 260 260)">' +
-        '<line x1="260" y1="96" x2="260" y2="100" class="w-tick"/>' +
-        '<text x="260" y="86"' + (flip ? ' transform="rotate(180 260 86)"' : '') + ' class="w-jt" text-anchor="middle">' + jn + '</text></g>';
-    }
-    var jzH = '';
-    for (var k = 0; k < 60; k++) {
-      var ak = -k * 6;
-      var gz = GZ60[k];
-      jzH += '<g class="w-cell jz-cell" transform="rotate(' + ak + ' 260 260)">' +
-        '<line x1="260" y1="120" x2="260" y2="122" class="w-tick w-tick-mini"/>' +
-        '<text x="260" y="112" class="w-jz" text-anchor="middle">' + gz + '</text></g>';
-    }
-    var hexH = '';
-    for (var hx = 0; hx < 64; hx++) {
-      var ah = -hx * 5.625;
-      var lbin = (hx & 7).toString(2);
-      while (lbin.length < 3) lbin = '0' + lbin;
-      var ubin = ((hx >> 3) & 7).toString(2);
-      while (ubin.length < 3) ubin = '0' + ubin;
-      var nm = BITS_TO_NAME[lbin + ubin] || '—';
-      var yangFirst = (hx & 1) === 1;
-      var dha = ((ah % 360) + 360) % 360;
-      var hflip = dha > 90 && dha < 270;
-      hexH += '<g class="w-cell hex-cell' + (yangFirst ? ' is-yang' : ' is-yin') + '" transform="rotate(' + ah + ' 260 260)">' +
-        '<line x1="260" y1="154" x2="260" y2="156" class="w-tick w-tick-mini"/>' +
-        '<text x="260" y="144"' + (hflip ? ' transform="rotate(180 260 144)"' : '') + ' class="w-hex" text-anchor="middle">' + esc(nm.charAt(0)) + '</text></g>';
-    }
-    var zhiH = '';
-    for (var q = 0; q < 12; q++) {
-      var aq = -q * 30;
-      var starName = ALMANAC ? ALMANAC.order[q] : '—';
-      var info = (ALMANAC && ALMANAC.star[starName]) || { tao: '' };
-      zhiH += '<g class="w-cell star-cell ' + (info.tao === '黄道' ? 'is-huang' : 'is-hei') + '" data-star="' + starName + '" transform="rotate(' + aq + ' 260 260)">' +
-        '<circle cx="260" cy="128" r="12" class="w-scd"/>' +
-        '<text x="260" y="133" text-anchor="middle">' + starName + '</text></g>';
-    }
-    s += '<g id="ring-jq" data-rot="1">' + jqH + '</g>';
-    s += '<g id="ring-jz" data-rot="1">' + jzH + '</g>';
-    s += '<g id="ring-hex" data-rot="1">' + hexH + '</g>';
-    s += '<circle cx="260" cy="260" r="127" class="w-band"/>';
-    s += '<g id="ring-zhi" data-rot="1">' + zhiH + '</g>';
-    /* 分隔环线与中心盘 */
-    s += '<circle cx="260" cy="260" r="104" class="w-ring-line"/>';
-    s += '<circle cx="260" cy="260" r="132" class="w-ring-line"/>';
-    s += '<circle cx="260" cy="260" r="160" class="w-ring-line"/>';
-    s += '<circle cx="260" cy="260" r="186" class="w-ring-line"/>';
-    s += '<circle cx="260" cy="260" r="212" class="w-ring-line"/>';
-    s += '<circle cx="260" cy="260" r="234" class="w-ring-line"/>';
-    s += '<circle cx="260" cy="260" r="96" class="w-center"/>';
-    svg.innerHTML = s;
-    document.documentElement.dataset.wheelPeriods = WHEEL_PERIOD.zhi + '/' + WHEEL_PERIOD.hex + '/' + WHEEL_PERIOD.jz + '/' + WHEEL_PERIOD.jq;
-  }
+  function renderWheel() { CCore.renderWheel($('#wheelSvg'), ALMANAC); }
   function renderAlmanac(starName, info, isNow) {
     var title = $('#acTitle');
     if (title) title.innerHTML = (isNow ? '今日值神 · ' : '预览值神 · ') + '<span class="num">' + esc(starName) + '</span>';
@@ -6876,82 +6738,18 @@ window.CBookEdits = (function () {
     if (wt) wt.hidden = !preview;
     renderAlmanac(star || '—', info, !preview);
   }
-  function wheelRefreshReadout(manual) {
-    var days = Math.round((manual || 0) / 30);
-    var vd = new Date(Date.now() + days * 86400000);
-    updateWheelReadoutAt(vd, days !== 0);
-  }
-  function wheelPointedLabel(angle) {
-    var days = Math.round(angle / 30);
-    if (!days) return '现在';
-    var vd = new Date(Date.now() + days * 86400000);
-    var a = computeAstro(vd);
-    return '预览 ' + a.month + ' ' + a.day + ' · ' + currentJieqiName(vd);
-  }
+  function wheelRefreshReadout() { CCore.readout(ENGINE, ALMANAC); }
+  function wheelPointedLabel() { return '旋转浏览；中心为北京时间实时历法'; }
   function applyWheelManual(a) {
-    a = Math.max(-180, Math.min(180, Number(a) || 0));
-    state.wheel.manual = a;
-    var wrap = $('#wheelWrap');
-    if (wrap) {
-      wrap.dataset.angle = String(Math.round(a));
-      wrap.setAttribute('aria-valuenow', String(Math.round(a)));
-      wrap.setAttribute('aria-valuetext', wheelPointedLabel(a));
-    }
-    wheelRefreshReadout(a);
-    applyRingAngles(wheelEpochAngles());
+    state.wheel.manual = Number(a) || 0;
+    CCore.moveWheel(state.wheel.manual);
   }
   function wheelStep(dir) {
     applyWheelManual((state.wheel.manual || 0) + dir * 30);
     wheelTweenToNow();
   }
-  function wheelTweenToNow() {
-    /* 松手后不再“回现在”：手动偏移 500ms 平滑衰减到 0，恢复纯自转 */
-    if (state.wheel.holdTimer) { clearTimeout(state.wheel.holdTimer); state.wheel.holdTimer = 0; }
-    if (still()) { applyWheelManual(0); return; }
-    state.wheel.tween = { from: state.wheel.manual || 0, t0: Date.now(), dur: 500 };
-  }
-  function bindWheel() {
-    var wrap = $('#wheelWrap');
-    if (!wrap) return;
-    wrap.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      state.wheel.dragging = true;
-      state.wheel.startAngle = state.wheel.manual || 0;
-      state.wheel.tween = null;
-      if (state.wheel.holdTimer) { clearTimeout(state.wheel.holdTimer); state.wheel.holdTimer = 0; }
-      var r = wrap.getBoundingClientRect();
-      state.wheel.startPointer = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
-      wrap.classList.add('is-drag');
-      try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
-      if (e.cancelable) e.preventDefault();
-    });
-    wrap.addEventListener('pointermove', function (e) {
-      if (!state.wheel.dragging) return;
-      var r = wrap.getBoundingClientRect();
-      var a = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
-      var delta = a - state.wheel.startPointer;
-      delta = ((delta % 360) + 540) % 360 - 180;
-      applyWheelManual(state.wheel.startAngle + delta);
-    });
-    var release = function (e) {
-      if (!state.wheel.dragging) return;
-      try { if (e && e.pointerId != null) wrap.releasePointerCapture(e.pointerId); } catch (err) { /* noop */ }
-      state.wheel.dragging = false;
-      wrap.classList.remove('is-drag');
-      wheelTweenToNow(); /* 直接 500ms 平滑恢复自转 */
-    };
-    wrap.addEventListener('pointerup', release);
-    wrap.addEventListener('pointercancel', release);
-    wrap.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        wheelStep(e.key === 'ArrowRight' ? 1 : -1);
-      } else if (e.key === '0') {
-        e.preventDefault();
-        wheelTweenToNow();
-      }
-    });
-  }
+  function wheelTweenToNow() {}
+  function bindWheel() { CCore.bindWheel($('#wheelWrap'), applyWheelManual); }
 
   /* ================= 学习空间 ================= */
   function renderBookFilters() {
@@ -6992,7 +6790,31 @@ window.CBookEdits = (function () {
         });
       }
     }
-    box.innerHTML = '<div class="bv6-grid" role="list">' + withPct.map(function (x, i) {
+    var GROUP_ORDER = ['朱辰彬', '青岚', '杂书', '古籍', '参考'];
+    function bookHasText(id) {
+      var t = (window.BOOKS_TEXT || {})[id];
+      return !!(t && t.length > 200);
+    }
+    function collapsedMap() {
+      try { return JSON.parse(localStorage.getItem('liuyaoshu.shelf.collapsed') || '{}') || {}; } catch (e) { return {}; }
+    }
+    function saveCollapsed(m) {
+      try { localStorage.setItem('liuyaoshu.shelf.collapsed', JSON.stringify(m)); } catch (e) {}
+    }
+    var collapsed = collapsedMap();
+    var sections = {};
+    withPct.forEach(function (x) {
+      var key = bookHasText(x.b.id) ? (x.b.group || '杂书') : '__scan__';
+      (sections[key] = sections[key] || []).push(x);
+    });
+    var secKeys = Object.keys(sections).sort(function (a, b) {
+      if (a === '__scan__') return 1;
+      if (b === '__scan__') return -1;
+      var ia = GROUP_ORDER.indexOf(a), ib = GROUP_ORDER.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    if (collapsed['__scan__'] === undefined) collapsed['__scan__'] = true;
+    var cardHTML = function (x, i) {
       var b = x.b, pct = x.pct, it = x.it, m = x.meta;
       var long = b.title.replace(/·/g, '').length > 5;
       var chapter = (it.chapter || '').replace(/^第[〇零一二三四五六七八九十百千万\d]+[章回节卷篇]\s*/, '').replace(/[：:].*$/, '').replace(/[\s·.。…\-—_]+\d+\s*$/, '').trim().slice(0, 14);
@@ -7006,7 +6828,29 @@ window.CBookEdits = (function () {
         '</button>' +
         '<span class="bv6-cap"><b>' + esc(b.title) + '</b><span class="num">' + esc(cap) + '</span>' + badges + readLine + '</span>' +
         '</div>';
-    }).join('') + '</div>';
+    };
+    box.innerHTML = secKeys.map(function (key) {
+      var items = sections[key];
+      var title = key === '__scan__' ? '扫描件（暂无正文）' : key;
+      var open = !collapsed[key];
+      return '<section class="bv6-sec" data-sec="' + esc(key) + '">' +
+        '<button class="bv6-sec-head" data-sec-toggle="' + esc(key) + '" aria-expanded="' + String(open) + '">' +
+        '<span class="bv6-sec-caret">' + (open ? '▾' : '▸') + '</span>' +
+        '<span class="bv6-sec-name">' + esc(title) + '</span>' +
+        '<span class="bv6-sec-count">' + items.length + ' 本</span>' +
+        '</button>' +
+        '<div class="bv6-grid" role="list"' + (open ? '' : ' hidden') + '>' + items.map(cardHTML).join('') + '</div>' +
+        '</section>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-sec-toggle]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var k = btn.getAttribute('data-sec-toggle');
+        var m = collapsedMap();
+        m[k] = !m[k];
+        saveCollapsed(m);
+        renderShelfV5();
+      });
+    });
     var note = $('#shelfNote');
     if (note) note.textContent = '朱辰彬 9 本 · 青岚 4 本 · 古籍 2 · 参考 1 · 题签精装 · 点开书封在应用内排版阅读';
   }
@@ -7079,6 +6923,7 @@ window.CBookEdits = (function () {
     }).join('');
     var ap = $('#apTitle');
     if (ap) ap.textContent = '点列表播放 · 共 ' + total + ' 条';
+    if(window.CLessons)CLessons.decorateAudio();
   }
   function renderImages() {
     var box = $('#imageGrid');
@@ -7143,47 +6988,30 @@ window.CBookEdits = (function () {
   function openLesson(n) {
     var item = lessonsData().filter(function (l) { return Number(l.n) === Number(n); })[0];
     if (!item) return;
+    if(!state.lessonOpen)window.CLessonListScroll=window.scrollY;
     state.lessonId = Number(n);
     state.lessonOpen = true;
     state.readerOpen = false;
     setRoute('study', { noScroll: true });
     renderLesson(item);
+    window.scrollTo(0,0);
     if (!still()) {
       var titleEl = $('#lessonTitle');
       if (titleEl) setTimeout(function () { titleEl.focus({ preventScroll: true }); }, 60);
     }
   }
   function closeLesson() {
-    var id = state.lessonId;
-    state.lessonOpen = false;
-    state.lessonId = null;
-    setRoute('study', { noScroll: true });
-    var card = id != null ? document.querySelector('[data-lesson="' + id + '"]') : null;
-    if (card) setTimeout(function () { card.focus({ preventScroll: true }); }, 60);
-    else if (state.mediaTab !== 'images') switchMediaTab('images');
+    $('#lessonAudio').pause();if(window.CLessons)CLessons.beforeRender();
+    state.lessonOpen=false;state.lessonId=null;setRoute('study',{noScroll:true});
+    window.scrollTo(0,window.CLessonListScroll||0);
   }
   function renderLesson(item) {
-    var no = $('#lessonNo'); if (no) no.textContent = '第 ' + Number(item.n) + ' 课';
-    var title = $('#lessonTitle'); if (title) title.textContent = item.title || ('第 ' + Number(item.n) + ' 课');
-    var img = $('#lessonImg');
-    if (img) {
-      if (item.img) { img.src = mediaPath(item.img); img.hidden = false; }
-      else img.hidden = true;
-    }
-    var audio = $('#lessonAudio');
-    if (audio) {
-      var audioBox = audio.closest('.lesson-audio');
-      if (item.audio) { audio.src = mediaPath(item.audio); if (audioBox) audioBox.hidden = false; }
-      else if (audioBox) audioBox.hidden = true;
-    }
-    var box = $('#lessonText');
-    if (!box) return;
-    var text = String(item.text || '').trim();
-    if (text) {
-      box.innerHTML = text.split(/\n+/).filter(Boolean).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
-    } else {
-      box.innerHTML = '<div class="lesson-transcribing"><b>转写中</b>这堂课的转录文字还在识别，完成后自动补到这里；现在可以先看图、听录音。</div>';
-    }
+    if(window.CLessons)CLessons.beforeRender();
+    var no=$('#lessonNo');if(no)no.textContent=item.n?'第 '+Number(item.n)+' 课':'';
+    var title=$('#lessonTitle');if(title)title.textContent=item.title||'录音';
+    var img=$('#lessonImg');if(img){img.hidden=!item.img;if(item.img)img.src=mediaPath(item.img);}
+    var audio=$('#lessonAudio');if(audio){audio.src=mediaPath(item.audio||'');audio.closest('.lesson-audio').hidden=!item.audio;}
+    if(window.CLessons)CLessons.render(item);
   }
   function updateStudyCounts() {
     var b = $('#studyBookCount'), n = $('#studyNoteCount');
@@ -7326,98 +7154,24 @@ window.CBookEdits = (function () {
     var map = { fang: 'var(--font-fang)', song: 'var(--font-song)', kai: 'var(--font-kai)', hei: 'var(--font-ui)' };
     return map[state.font.family] || 'var(--font-fang)';
   }
-  function pageMetrics() {
-    var page = $('#pageLeft');
-    var fs = state.font.size;
-    var leading = Number(state.font.leading) || 1.9;
-    var contentW = 320, contentH = 460;
-    /* 设计页高（与 .spread-page min-height 同一公式）；段距计入后实际内容不得撑破页高 */
-    var designH = Math.min(860, Math.max(480, window.innerHeight - 184));
-    if (page && page.clientWidth) {
-      var cs = getComputedStyle(page);
-      contentW = Math.max(120, page.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
-      contentH = Math.max(160, Math.min(page.clientHeight, designH) - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 34);
-    } else {
-      var w = Math.min(window.innerWidth, 980);
-      contentW = Math.max(120, w / 2 - 80);
-      contentH = Math.max(200, Math.min(560, window.innerHeight * 0.62) - 70);
-    }
-    var charW = fs; /* 中文方块字宽 ≈ 字号 */
-    var cpl = Math.max(8, Math.floor(contentW / charW * 0.97));
-    var lineH = fs * leading;
-    var lines = Math.max(4, Math.floor(contentH / lineH));
-    var cpp = Math.floor(cpl * lines * 0.96);
-    return { cpl: cpl, cpp: clamp(cpp, 180, 560), lines: lines, lineH: lineH, contentH: contentH };
-  }
+  function pageMetrics() { return CCore.metrics(state.font); }
   function isChapterHead(t) {
     if (!t) return false;
     t = t.trim();
     if (t.length > 26) return false;
+    if (/[…·]{2,}/.test(t)) return false; /* 目录页的点线行不当标题 */
+    if (/^例\s*\d+\s*[：:]/.test(t) && t.length <= 42) return true; /* 卦例集的「例N：…」当目录 */
     if (/^(序|自序|原序|序言|前言|目录|目錄|跋|后记|内容提要|内容简介)$/.test(t)) return false;
     t = t.replace(/^[·•\s]*\d+[·•\s]*/, '').replace(/\s+\d+$/, '');
     return /^第[一二三四五六七八九十百千零\d]+[章篇回节卷]/.test(t) ||
+      /^实战\s*\d+[、.．]?/.test(t) ||
       /章第[一二三四五六七八九十百千零\d]+$/.test(t) ||
       /^[占论].{1,12}章第[一二三四五六七八九十百千零\d]+/.test(t) ||
       /^(附录|前言|序言|跋|后记|卷一|卷二|卷三|卷四|卷五|上卷|下卷)/.test(t) ||
       /^[一二三四五六七八九十]+[、.．]\S{2,16}$/.test(t);
   }
 
-  function paginate(text) {
-    /* v6.1：按行数 + 段距预算分页（段距 0.55 行计入），保证页内容不撑破设计页高 */
-    var m = pageMetrics();
-    var cpl = m.cpl, maxLines = m.lines, GAP = 0.55;
-    var paras = String(text || '').replace(/\r/g, '').split('\n');
-    var pages = [], cur = [], curHeads = [], heads = [], used = 0;
-    function linesOf(p) { return Math.max(1, Math.ceil(p.length / cpl)); }
-    function flush() {
-      if (cur.length) pages.push({ paras: cur.slice(), heads: curHeads.slice() });
-      else if (curHeads.length) pages.push({ paras: [], heads: curHeads.slice() });
-      cur = []; curHeads = []; used = 0;
-    }
-    paras.forEach(function (p) {
-      var isTbl = (p.match(/▅/g) || []).length >= 3;
-      p = isTbl ? p.replace(/\t/g, '    ').replace(/^ +| +$/g, '') : p.replace(/[ \t]+/g, ' ').replace(/^ +| +$/g, '');
-      if (!p) return;
-      var head = isChapterHead(p);
-      if (head) {
-        if (cur.length) flush();
-        if (curHeads.length) flush();
-        heads.push({ label: p, page: pages.length });
-        cur = [p]; curHeads = [p]; used = linesOf(p) + GAP + 0.5;
-        return;
-      }
-      if (p.length > m.cpp) {
-        if (cur.length) flush();
-        var chunks = [];
-        for (var i = 0; i < p.length; i += m.cpp) chunks.push(p.slice(i, i + m.cpp));
-        chunks.forEach(function (ch) { pages.push({ paras: [ch], heads: [] }); });
-        return;
-      }
-      var need = linesOf(p) + GAP;
-      if (cur.length && used + need > maxLines) flush();
-      cur.push(p);
-      used += need;
-    });
-    flush();
-    return { pages: pages, toc: heads };
-  }
-  function bookEditsKey() { return 'liuyao-c-book-edits-v1'; }
-  function bookEditsOf(id) {
-    if (!id) return null;
-    try {
-      var all = JSON.parse(localStorage.getItem(bookEditsKey()) || '{}');
-      return all[id] || null;
-    } catch (e) { return null; }
-  }
-  function saveBookEdit(id, pageStart, text) {
-    try {
-      var all = JSON.parse(localStorage.getItem(bookEditsKey()) || '{}');
-      all[id] = all[id] || {};
-      if (text == null) delete all[id][pageStart]; else all[id][pageStart] = text;
-      localStorage.setItem(bookEditsKey(), JSON.stringify(all));
-      return true;
-    } catch (e) { return false; }
-  }
+  function paginate(text) { return CCore.paginate(text, pageMetrics(), isChapterHead, NAME_TO_BITS); }
   function buildR5Pages() {
     var item = R5.item;
     R5.text = item ? (item.text || '') : '';
@@ -7437,15 +7191,40 @@ window.CBookEdits = (function () {
       }
     }
     R5.built = true;
+    window.CReaderTurn = turnPage;
     var saved = savedReaderPage(item);
+    R5.focusAnchor=saved.anchor||null;
     R5.page = clamp(saved.page, 0, Math.max(0, R5.pages.length - 1));
     if (state.spreadSingle) R5.page = R5.page;
     else R5.page = Math.min(R5.page, Math.max(0, R5.pages.length - 2));
   }
+  /* 分页时排盘引擎可能还没加载好：那样「64 卦八卦宫全图」会退回原文。引擎到位后补一次重排。 */
+  Promise.resolve(window.__LIUYAO_ENGINE).then(function () {
+    if (!R5.built || !R5.item || !R5.text) return;
+    if (R5.text.indexOf('八卦宫全图') < 0) return;
+    var hasPalace = R5.pages.some(function (p) {
+      return (p.flow || []).some(function (f) { return f.t === 'palace'; });
+    });
+    if (hasPalace) return;
+    var anchor = CCore.anchorOf(R5.pages, R5.page);
+    buildR5Pages();
+    R5.page = CCore.findAnchorPage(R5.pages, anchor);
+    R5.focusAnchor = anchor;
+    renderPages();
+    saveReaderPos();
+  }).catch(function () {});
   function savedReaderPage(item) {
     var key = readingKeyOf(item);
-    var raw = key === 'demo' ? state.reading.demo : state.reading.items[key];
-    return { page: raw && typeof raw.page === 'number' ? raw.page : 0, pct: raw && raw.pct ? raw.pct : 0 };
+    var raw = (key === 'demo' ? state.reading.demo : state.reading.items[key]) || {};
+    /* 书本文字重导过（页数会变）时，按存下的引文在新文本里重新定位，别把进度甩到别处 */
+    var anchor = raw.anchor || null;
+    if (anchor && anchor.quote && R5.text) {
+      var at = R5.text.indexOf(anchor.quote);
+      if (at >= 0 && Math.abs(at - (Number(anchor.offset) || 0)) > 200) {
+        anchor = { offset: at, quote: anchor.quote, chart: !!anchor.chart };
+      }
+    }
+    return {page:CCore.findAnchorPage(R5.pages, anchor, raw.page),pct:raw.pct||0,anchor:anchor};
   }
   function glyphHTML(html) {
     /* ▅ 在阅读字体里缺字会变黑块；换成 CSS 爻线 */
@@ -7467,86 +7246,144 @@ window.CBookEdits = (function () {
         if (f.t === 'chart' && f.c) {
           return '<article class="book-chart inline" aria-label="书中本变卦"><div class="book-chart-pan">' + CCore.chartHTML(f.c) + '</div></article>';
         }
-        return f.s ? paraHTML(f.s) : '';
+        if (f.t === 'palace' && f.p && CCore.palaceHTML) return CCore.palaceHTML(f.p);
+        if (!f.s) return '';
+        /* 表格式短行：卦画行单独成行、保留分栏空格，不再并进正文 */
+        if (f.k === 'tbl') return '<p class="book-tbl">' + glyphHTML(esc(f.s)) + '</p>';
+        if (f.k === 'line') return '<p class="book-line">' + esc(f.s) + '</p>';
+        return paraHTML(f.s);
       }).join('');
     }
     return paras.map(paraHTML).join('');
   }
   function pageFooterHTML(pageIdx) {
-    var item = R5.item;
-    return '<span class="pg-num">' + (item ? item.name : '') + ' · ' + (pageIdx + 1) + '</span>';
+    /* 页码落在书页页脚内（书名在顶栏），像实体书那样只报页数 */
+    return '<span class="pg-num" aria-label="第 ' + (pageIdx + 1) + ' 页">' + (pageIdx + 1) + '</span>';
+  }
+  function pageVarsCSS() {
+    return '--read-font:' + readerFontOf() + ';--read-leading:' + (Number(state.font.leading) || 1.9) + ';--read-size:' + state.font.size + 'px;';
+  }
+  /* 单页 HTML：正文流 + 页脚页码，供整册渲染与卷页叶片共用 */
+  function pageHTMLOf(idx) {
+    var n = R5.pages.length;
+    var i = Math.max(0, Math.min(idx, n - 1));
+    var p = R5.pages[i] || { paras: [], heads: [] };
+    var body = (p.paras && p.paras.length) || (p.flow && p.flow.length)
+      ? pageParasHTML(p.paras, p.heads, p)
+      : '<p class="txt-faint" style="color:var(--read-ink-3)">（本页留白）</p>';
+    return '<div class="pg-body">' + body + '</div>' + pageFooterHTML(i);
   }
   function renderPages() {
     var left = $('#pageLeft'), right = $('#pageRight');
     if (!left || !right) return;
     var n = R5.pages.length;
-    var p0 = R5.pages[Math.min(R5.page, Math.max(0, n - 1))] || { paras: [], heads: [] };
-    var p1 = R5.pages[Math.min(R5.page + 1, Math.max(0, n - 1))] || { paras: [], heads: [] };
     var single = state.spreadSingle;
-    var fontCss = readerFontOf();
-    /* v6.1 P0 修复：正文包进 .pg-body，让 --read-font/--read-size/--read-leading 真正命中 */
-    var style = '--read-font:' + fontCss + ';--read-leading:' + (Number(state.font.leading) || 1.9) + ';--read-size:' + state.font.size + 'px;';
-    left.innerHTML = '<div class="pg-body" style="' + style + '">' +
-      (p0.paras.length || (p0.flow && p0.flow.length) ? pageParasHTML(p0.paras, p0.heads, p0) : '<p class="txt-faint" style="color:var(--read-ink-3)">（本页留白）</p>') +
-      '</div>' + pageFooterHTML(Math.min(R5.page, Math.max(0, n - 1)));
+    CCore.chartPage(R5.pages, R5.page, $('#bookSpread'));
+    var style = pageVarsCSS();
+    left.innerHTML = pageHTMLOf(R5.page);
     left.style.cssText = style;
     if (single) {
       right.innerHTML = '';
       right.hidden = true;
     } else {
       right.hidden = false;
-      var idx = Math.min(R5.page + 1, Math.max(0, n - 1));
-      right.innerHTML = '<div class="pg-body" style="' + style + '">' +
-        (p1.paras.length || (p1.flow && p1.flow.length) ? pageParasHTML(p1.paras, p1.heads, p1) : '<p class="txt-faint" style="color:var(--read-ink-3)">（本页留白）</p>') +
-        '</div>' + pageFooterHTML(idx);
+      right.innerHTML = pageHTMLOf(R5.page + 1);
       right.style.cssText = style;
     }
     var spread = $('#bookSpread');
     if (spread) spread.classList.toggle('is-single', single);
     updateReaderProgress();
     renderReaderToc();
+    if(window.CStudy)CStudy.afterReader();
+  }
+  var TURN_MS = 470;
+  function afterTurn() {
+    R5.turning = false;
+    if (R5.pendingDir) { var d = R5.pendingDir; R5.pendingDir = null; turnPage(d); }
+    else saveReaderPos();
+  }
+  /* 整页卦表：翻不出纸感，用一次短淡入淡出，避免硬跳 */
+  function fadeTurn(next) {
+    var spread = $('#bookSpread');
+    if (!spread) { R5.page = next; renderPages(); R5.turning = false; saveReaderPos(); return; }
+    R5.turning = true;
+    spread.style.transition = 'opacity 140ms ease';
+    spread.style.opacity = '0';
+    setTimeout(function () {
+      R5.page = next;
+      renderPages();
+      requestAnimationFrame(function () {
+        spread.style.opacity = '1';
+        setTimeout(function () { spread.style.transition = ''; spread.style.opacity = ''; afterTurn(); }, 160);
+      });
+    }, 140);
+  }
+  /* 卷页：叶片正面=当前页，背面=翻过去露出的那一页，底层右页同时换成下一页 */
+  function curlTurn(next, dir) {
+    var spread = $('#bookSpread');
+    var left = $('#pageLeft'), right = $('#pageRight');
+    if (!spread || !left || !right) { R5.page = next; renderPages(); R5.turning = false; saveReaderPos(); return; }
+    var forward = dir > 0;
+    var style = pageVarsCSS();
+    var leaf = document.createElement('div');
+    leaf.className = 'curl-leaf ' + (forward ? 'to-right' : 'to-left');
+    leaf.setAttribute('aria-hidden', 'true');
+    var front = document.createElement('div');
+    front.className = 'spread-page curl-front ' + (forward ? 'right' : 'left');
+    front.style.cssText = style;
+    front.innerHTML = (forward ? right : left).innerHTML;
+    leaf.appendChild(front);
+    var back = document.createElement('div');
+    back.className = 'curl-back';
+    back.style.cssText = style;
+    back.innerHTML = pageHTMLOf(forward ? next : Math.min(R5.pages.length - 1, next + 1));
+    leaf.appendChild(back);
+    var shade = document.createElement('span');
+    shade.className = 'curl-shade';
+    shade.setAttribute('aria-hidden', 'true');
+    leaf.appendChild(shade);
+    R5.turning = true;
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      if (leaf.parentNode) leaf.remove();
+      R5.page = next;
+      renderPages();
+      afterTurn();
+    }
+    spread.appendChild(leaf);
+    /* 底层先把翻完后要露出的右页换上，叶片转过 90° 后它就成了新的一页 */
+    right.innerHTML = pageHTMLOf(Math.min(next + 1, R5.pages.length - 1));
+    right.style.cssText = style;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { leaf.classList.add('is-turning'); });
+    });
+    leaf.addEventListener('animationend', finish);
+    setTimeout(finish, TURN_MS + 160);
   }
   function turnPage(dir) {
     if (!R5.built || !R5.pages.length) return;
     if (R5.turning) { R5.pendingDir = dir; return; } /* 快速连翻：翻页中只记一次 */
-    var step = state.spreadSingle ? 1 : 2;
-    var limit = Math.max(0, R5.pages.length - (state.spreadSingle ? 1 : 2));
-    var next = clamp(R5.page + dir * step, 0, limit);
+    var next = CCore.nextPage(R5.pages, R5.page, dir, state.spreadSingle);
+    if(next!==R5.page) R5.focusAnchor=null;
     if (next === R5.page) { toast(dir > 0 ? '已经是最后一页' : '已经是第一页'); return; }
-    if (still()) { R5.page = next; renderPages(); saveReaderPos(); return; }
-    R5.turning = true;
-    var source = $('#pageLeft');
-    if (!state.spreadSingle && dir > 0) source = $('#pageRight');
     var spread = $('#bookSpread');
-    var finish = function () {
-      var l = $('#pageLeft'), r = $('#pageRight');
-      [l, r].forEach(function (el) { if (el) { el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; el.style.transformOrigin = ''; } });
-      R5.turning = false;
-      if (R5.pendingDir) { var d = R5.pendingDir; R5.pendingDir = null; turnPage(d); }
-      else saveReaderPos();
-    };
-    if (spread && source) {
-      source.style.transformOrigin = dir > 0 ? 'left center' : 'right center';
-      source.style.transition = 'transform 220ms ease, opacity 220ms ease';
-      void source.offsetWidth;
-      source.style.transform = 'perspective(1000px) rotateY(' + (dir > 0 ? -18 : 18) + 'deg)';
-      source.style.opacity = '0.6';
-      setTimeout(function () {
-        R5.page = next;
-        renderPages();
-        finish();
-      }, 180);
-    } else {
-      R5.page = next; renderPages(); R5.turning = false; saveReaderPos();
+    var a = R5.pages[R5.page] || {}, b = R5.pages[next] || {};
+    if (still() || state.spreadSingle || !spread || spread.classList.contains('is-chart') || a.chart || b.chart) {
+      if (still() || state.spreadSingle || !spread) { R5.page = next; renderPages(); saveReaderPos(); return; }
+      fadeTurn(next);
+      return;
     }
+    curlTurn(next, dir);
   }
   function jumpToPage(pageIdx) {
     if (!R5.built || !R5.pages.length) return;
     var limit = Math.max(0, R5.pages.length - (state.spreadSingle ? 1 : 2));
     var target = clamp(pageIdx, 0, limit);
     if (target === R5.page) { closeToc(); return; }
-    if (still()) { R5.page = target; renderPages(); closeToc(); saveReaderPos(); return; }
-    R5.page = target;
+    if (still()) { R5.focusAnchor=null; R5.page = target; renderPages(); closeToc(); saveReaderPos(); return; }
+    R5.focusAnchor=null; R5.page = target;
     renderPages();
     closeToc();
     saveReaderPos();
@@ -7554,19 +7391,12 @@ window.CBookEdits = (function () {
   function saveReaderPos() {
     if (!R5.built || !R5.pages.length) return;
     var key = readingKeyOf(R5.item);
-    var pct = clamp(Math.round((R5.page + 1) / R5.pages.length * 100), 0, 100);
-    var chapter = '';
-    if (R5.toc && R5.toc.length) { var lastToc = null; R5.toc.forEach(function (t) { if (t.page <= R5.page) lastToc = t.label; }); chapter = lastToc || ''; }
-    if (key === 'demo') {
-      state.reading.demo = { pct: pct, para: 1, at: Date.now(), page: R5.page, chapter: chapter };
-    } else {
-      state.reading.items[key] = Object.assign({}, state.reading.items[key] || {}, {
-        pct: pct, at: Date.now(), page: R5.page, kind: R5.item.kind, name: R5.item.name, chapter: chapter
-      });
-    }
-    persist();
-    renderHero();
-    renderHomeReading();
+    var chapter = ''; R5.toc.forEach(function(t) { if(t.page<=R5.page) chapter=t.label; });
+    var data = {pct:clamp(Math.round((R5.page+1)/R5.pages.length*100),0,100),at:Date.now(),page:R5.page,
+      anchor:R5.focusAnchor||CCore.anchorOf(R5.pages,R5.page),chapter:chapter,kind:R5.item.kind,name:R5.item.name};
+    if(key==='demo') state.reading.demo=data;
+    else state.reading.items[key]=Object.assign({},state.reading.items[key]||{},data);
+    persist(); renderHero(); renderHomeReading();
   }
   function updateReaderMeta() {
     var reader = state.reader;
@@ -7721,11 +7551,16 @@ window.CBookEdits = (function () {
     } else {
       state.reader = { kind: 'demo', id: 'demo' };
     }
+    if (state.cRailBeforeReading == null) state.cRailBeforeReading = state.railMin;
+    setRailMin(true);
     var cover = originEl;
     readerOriginEl = originEl && originEl.nodeType === 1 ? originEl : null;
     /* 先亮出阅读视图再量页（pageMetrics 需要真实页宽高），然后分页渲染 */
     state.readerOpen = true;
     state.lessonOpen = false;
+    state.spreadSingle = window.innerWidth<=900 || state.spreadSingle;
+    document.documentElement.classList.add('c-reader-open');
+    document.documentElement.classList.remove('c-lesson-open');
     navigate('study', {}, cover);
     R5.item = currentReaderItem();
     R5.built = false;
@@ -7813,10 +7648,11 @@ window.CBookEdits = (function () {
     }
     if (state.readerOpen && R5.built) {
       /* 换字号/字体 → 按当前字号重新分页（保持进度比例） */
-      var ratio = R5.pages.length ? (R5.page + 1) / R5.pages.length : 0;
+      var anchor = R5.focusAnchor || CCore.anchorOf(R5.pages, R5.page);
       buildR5Pages();
-      R5.page = clamp(Math.floor(ratio * R5.pages.length) - (state.spreadSingle ? 0 : 1), 0, Math.max(0, R5.pages.length - 1));
-      renderPages();
+      R5.page = CCore.findAnchorPage(R5.pages, anchor);
+      R5.focusAnchor=anchor;
+      renderPages(); saveReaderPos();
     }
   }
 
@@ -7978,7 +7814,7 @@ window.CBookEdits = (function () {
     }
     else if (route === 'cast') text = '纳甲排盘 · ' + (state.cast.ctx ? state.cast.ctx.day : '当前时间');
     else if (route === 'case') text = '共 ' + allCases().length + ' 条 · 待回访 ' + caseCounts().revisit;
-    else text = '本机存储 · 版本 v0.1.0';
+    else text = '本机存储 · 版本 v0.6.0';
     el.textContent = text;
   }
 
@@ -7994,43 +7830,7 @@ window.CBookEdits = (function () {
     return null;
   }
 
-  function navigate(route, opts, originEl) {
-    opts = opts || {};
-    route = canonRoute(route);
-    var canVT = typeof document.startViewTransition === 'function' && !still() && !vtBusy && !opts.instant;
-    if (!canVT) { setRoute(route, opts); return; }
-    var prev = state.route;
-    var origin = null;
-    if (originEl && originEl.nodeType === 1 && originEl.isConnected) origin = originEl;
-    if (origin) origin.style.viewTransitionName = 'book-morph';
-    vtBusy = true;
-    var tr;
-    var settled = false;
-    var watchdog = 0;
-    var done = function () {
-      if (settled) return;
-      settled = true;
-      if (watchdog) { clearTimeout(watchdog); watchdog = 0; }
-      vtBusy = false;
-      clearMorphNames();
-    };
-    try {
-      tr = document.startViewTransition(function () {
-        if (origin) origin.style.viewTransitionName = '';
-        setRoute(route, Object.assign({}, opts, { skipIn: true }));
-        var t = pickMorphTarget(route);
-        if (t && t !== origin) t.style.viewTransitionName = 'book-morph';
-      });
-    } catch (err) {
-      if (origin) origin.style.viewTransitionName = '';
-      vtBusy = false;
-      setRoute(route, opts);
-      return;
-    }
-    if (tr && tr.finished && tr.finished.then) tr.finished.then(done).catch(done);
-    else done();
-    watchdog = setTimeout(done, 1200);
-  }
+  function navigate(route, opts) { setRoute(route, opts || {}); }
 
   function setRailMin(min) {
     state.railMin = !!min;
@@ -8308,7 +8108,7 @@ window.CBookEdits = (function () {
       else { var t = heroReadingTarget(); openReader(t.kind, t.id); setTimeout(openToc, still() ? 0 : 260); }
     });
     add('动作', (state.railMin ? '展开' : '折叠') + '侧栏', '248 ↔ 72 · 折叠态点图标先展开', 'i-panel', 'Ctrl B', function () { toggleRail(); });
-    add('动作', '单双页切换', state.spreadSingle ? '当前单页 → 切双页' : '当前双页 → 切单页', 'i-double', '', function () {
+    if(window.innerWidth>900) add('动作', '单双页切换', state.spreadSingle ? '当前单页 → 切双页' : '当前双页 → 切单页', 'i-double', '', function () {
       if (!state.readerOpen) { var t2 = heroReadingTarget(); openReader(t2.kind, t2.id); }
       state.spreadSingle = !state.spreadSingle;
       $$('[data-spread-mode]').forEach(function (b) {
@@ -8343,7 +8143,7 @@ window.CBookEdits = (function () {
     if (!q) return items;
     return items.filter(function (it) {
       return (it.group + ' ' + it.label + ' ' + it.hint).toLowerCase().indexOf(q) >= 0;
-    });
+    }).concat(window.CStudy ? CStudy.commandMatches(state.cmdk.query.trim()) : []);
   }
 
   function renderCmdk() {
@@ -9164,7 +8964,7 @@ window.CBookEdits = (function () {
     if (astroEl) astroEl.textContent = '四柱 ' + astroPillars(ctx) + ' · 月建 ' + ctx.month + (ctx.monthManual ? '（手动）' : '') + ' · 日辰 ' + ctx.day + (ctx.dayManual ? '（手动）' : '') + ' · 旬空 ' + ctx.xunkong + (ctx.astro && ctx.astro.trueSolar ? ' · 真太阳时校正 ' + ctx.astro.trueSolar.offset + ' 分' : '') + (ctx.astro && ctx.astro.ziMode === '00' ? ' · 00:00 换日' : '');
     validateManual();
     var dl = $('#castDayline');
-    if (dl) dl.innerHTML = '本日公历 <b>' + esc(ctx.astro.solarDate || '—') + '</b> · 干支历 <b>' + esc(ctx.astro.lunarDate || '—') + '</b>';
+    if (dl) dl.innerHTML = '本日公历 <b>' + esc(ctx.astro.solarDate || '—') + '</b> · 黄历 <b>' + esc(ctx.astro.lunarDate || '—') + '</b>';
     var when = $('#castWhen');
     if (when && opts.setValue) when.value = toLocalInput(ctx.date);
     var foot = $('#castFoot');
@@ -9705,7 +9505,8 @@ window.CBookEdits = (function () {
     return flags;
   }
   function hexHeadLabel(palaceCn, hexName, flags) {
-    return esc(palaceCn + '：' + hexName) + flags.map(function (f) { return '<em>' + f + '</em>'; }).join('');
+    return '<span class="c-palace">' + esc(palaceCn) + '</span><span class="c-hex-name">' + esc(hexName) + '</span>' +
+      '<span class="c-hex-flags">' + flags.map(function(f){return '<em>'+esc(f)+'</em>';}).join('') + '</span>';
   }
   function plate6RowHTML(pos, row, bianRow) {
     var moving = !!(row && row.moving);
@@ -9761,7 +9562,7 @@ window.CBookEdits = (function () {
       var timeEl = $('#plateTime');
       if (timeEl) {
         timeEl.innerHTML = (c.gender ? '<b class="ph6-gender">' + esc(c.gender) + '测</b>' : '') +
-          '公历 <b>' + esc(built.astro.solarDate || '—') + '</b> · 干支历 <b>' + esc(built.astro.lunarDate || '—') + '</b>' +
+          '公历 <b>' + esc(built.astro.solarDate || '—') + '</b> · 黄历 <b>' + esc(built.astro.lunarDate || '—') + '</b>' +
           '<span class="ph6-palace">卦宫 <b id="platePalace">' + esc(built.palace) + '</b></span>' +
           '<span>世应 <b id="plateShiYing">' + esc(built.shiText) + '</b></span>';
       }
@@ -10225,6 +10026,7 @@ window.CBookEdits = (function () {
 
   function runDemoCast() {
     var c = state.cast;
+    if (window.CClearDraft) window.CClearDraft();
     clearCastTimer();
     c.step = 0;
     c.built = null;
@@ -10545,8 +10347,14 @@ window.CBookEdits = (function () {
       return;
     }
     rememberCat(cat);
+    var gender = document.querySelector('#cSaveGender input:checked');
+    if (!gender) { $('#saveHint').textContent = '请选择男测或女测'; return; }
+    if(window.CDraftMatches && !window.CDraftMatches()) { $('#saveHint').textContent='盘面已经改变，请确认当前笔记后再存入'; return; }
     var caseObj = buildCaseFromBuilt(state.cast.built, q, cat);
-    addCase(caseObj);
+    caseObj.gender = gender.value;
+    caseObj.note = ($('#cCastNotes') && $('#cCastNotes').value) || '';
+    caseObj.jingguo = caseObj.note || caseObj.jingguo;
+    if(!addCase(caseObj))return;
     state.lastSavedCaseId = caseObj.id;
     state.caseFilter = '全部';
     state.revisitOnly = false;
@@ -10631,6 +10439,58 @@ window.CBookEdits = (function () {
     if (wrap) wrap.hidden = !o.trueSolar;
   }
 
+  window.CResetCast = function () {
+    resetCast(false); resetManual();
+    state.cast.pick.name = '水火既济'; state.cast.pick.moving = [];
+    updatePickUI();
+    if (window.CClearDraft) window.CClearDraft();
+  };
+  window.CRefreshHomeReading = renderHomeReading;
+  window.CGetCastSnapshot = function () {
+    var c=state.cast;
+    return {version:2,when:c.when.toISOString(),mode:c.mode,lines:castStageLines(),
+      tossed:c.tossed.map(function(y){return y.yao;}),manual:c.manual.lines.slice(),
+      pick:{name:c.pick.name,moving:c.pick.moving.slice()},manualDate:c.manualDate,
+      manualMonth:c.manualMonth,manualDay:c.manualDay,confirmed:!!c.built};
+  };
+  window.CRestoreCastSnapshot = function (saved) {
+    if(!saved || !parseDate(String(saved.when).replace('T',' '))) return false;
+    var valid=function(y){return ['young_yang','young_yin','old_yang','old_yin'].indexOf(y)>=0;};
+    var c=state.cast;clearCastTimer();c.when=new Date(saved.when);c.built=null;c.busy=false;c.confirmed=false;
+    c.tossed=(saved.tossed||[]).filter(valid).slice(0,6).map(function(y){return yaoObj(valueOfYao(y));});c.step=c.tossed.length;
+    if(saved.manual && saved.manual.length===6 && saved.manual.every(valid))c.manual.lines=saved.manual.slice();
+    if(saved.pick && NAME_TO_BITS[saved.pick.name])c.pick={name:saved.pick.name,moving:(saved.pick.moving||[]).filter(function(n){return n>=1&&n<=6;})};
+    c.manualDate=!!saved.manualDate;c.manualMonth=saved.manualMonth||'';c.manualDay=saved.manualDay||'';
+    renderManual();renderPick();switchCastMode(saved.mode);updateCastTimeUI({setValue:true});
+    if(saved.confirmed && castStageLines().every(valid))confirmCast();else renderCastUI();
+    return true;
+  };
+  window.CApp = {
+    toast:toast,cases:allCases,lessons:lessonsData,openLesson:openLesson,openReader:openReader,turn:turnPage,
+    jumpToPage:function(i){if(Number.isFinite(i)&&i>=0&&i<R5.pages.length)jumpToPage(i);},
+    findPageByText:function(q){var s=String(q||'').trim();if(s.length<2)return -1;for(var i=0;i<R5.pages.length;i++){var p=R5.pages[i]||{};var t=(p.paras||[]).join('')+' '+((p.flow||[]).map(function(f){return f.t==='chart'?((f.c&&f.c.title||'')+' '+(f.c&&f.c.meta||'')):'';}).join(''));if(t.indexOf(s)>=0)return i;}return -1;},
+    flush:function(){localStorage.setItem(STORAGE_KEY,JSON.stringify(persistPayload()));window.CSaveCasesNow(state.cases);},
+    updateCase:function(next){
+      var rows=state.cases.map(function(c){return c.id===next.id?next:c;});
+      try{window.CSaveCasesNow(rows);}catch(e){toast('记录尚未保存，请先导出数据');return false;}
+      state.cases=rows;renderCaseList();updateCaseTotals();renderHomePanels();if(state.caseOpenId===next.id)renderCaseDetail(next);return true;
+    },
+    catalog:function(){return BOOKS.map(function(b){return {kind:'book',id:b.id,name:'《'+b.title+'》',text:textOf(b.id)||textOf('book:'+b.id)||''};}).concat(NOTES.map(function(n){return {kind:'note',id:n.id,name:n.title||n.name,text:textOf('note:'+n.id)||''};}));},
+    reading:function(){
+      var p=R5.pages[R5.page]||{},item=R5.item||{},anchor=CCore.anchorOf(R5.pages,R5.page),s=getSelection();
+      if(s&&s.rangeCount){var range=s.getRangeAt(0),node=range.startContainer.nodeType===3?range.startContainer.parentElement:range.startContainer,body=node&&node.closest?node.closest('.pg-body'):null;
+        if(body&&$('#bookSpread').contains(body)){var index=R5.page+(body.closest('#pageRight')?1:0),prefix=document.createRange();prefix.selectNodeContents(body);prefix.setEnd(range.startContainer,range.startOffset);anchor={offset:(R5.pages[index].start||0)+prefix.toString().length,quote:s.toString().slice(0,36),chart:false};}}
+      return {item:{kind:item.kind,id:item.id,name:item.name},page:R5.page,anchor:anchor,chart:p.chart||(p.continuation?R5.pages[R5.page-1].chart:null)};
+    },
+    readerMatches:function(q){
+      var matches=[];if(!q)return matches;
+      R5.pages.forEach(function(p,i){if(p.continuation||p.indexOnly)return;var text=p.chart?[p.chart.title,p.chart.meta].concat(p.chart.rows.map(function(r){return r.raw||r.ben+r.bian;})).join(''):(p.paras||[]).join('');
+        var at=text.indexOf(q);if(at>=0)matches.push({page:i,offset:(p.start||0)+at,snippet:text.slice(Math.max(0,at-25),at+q.length+65)});});return matches;
+    },
+    pageOfOffset:function(offset){return CCore.findAnchorPage(R5.pages,{offset:offset});},
+    jumpAnchor:function(offset){jumpToPage(CCore.findAnchorPage(R5.pages,{offset:offset}));R5.focusAnchor={offset:offset,quote:'',chart:!!(R5.pages[R5.page]&&R5.pages[R5.page].chart)};saveReaderPos();},
+    showLesson:function(item){if(!state.lessonOpen)window.CLessonListScroll=window.scrollY;state.lessonId=null;state.lessonOpen=true;state.readerOpen=false;setRoute('study',{noScroll:true});renderLesson(item);window.scrollTo(0,0);}
+  };
   function bindCastControls() {
     loadAstroOptions();
     (function bindAstroOpts() {
@@ -10705,22 +10565,9 @@ window.CBookEdits = (function () {
   }
   var caseSaveTimer = 0;
   function saveCases() {
-    if (window.CCaseStore && !CCaseStore.isFailed()) {
-      clearTimeout(caseSaveTimer);
-      caseSaveTimer = setTimeout(function () {
-        CCaseStore.saveAll(state.cases).then(function () {
-          CCaseStore.markReady();
-          try { localStorage.removeItem(CASE_KEY); } catch (e) {}
-        }).catch(function (err) {
-          window.__caseSaveErr = String((err && (err.name + ': ' + err.message)) || err);
-          CCaseStore.markFailed();
-          try { localStorage.setItem(CASE_KEY, JSON.stringify(state.cases)); } catch (e) { toast('本机空间不足，卦例未能保存；请先导出备份'); }
-        });
-      }, 120);
-    } else {
-      try { localStorage.setItem(CASE_KEY, JSON.stringify(state.cases)); }
-      catch (err) { toast('本机空间已满或浏览器限制，写入本地存储失败'); }
-    }
+    if(window.CRestoringData)return true;
+    try { window.CSaveCasesNow(state.cases);return true; }
+    catch(e){toast('卦例尚未写入本机，请导出数据后释放空间');return false;}
   }
   function loadCasesFromStore(cb) {
     if (!window.CCaseStore) { cb(null); return; }
@@ -10806,9 +10653,9 @@ window.CBookEdits = (function () {
     });
   }
   function addCase(caseObj) {
-    state.cases.unshift(caseObj);
-    saveCases();
-    updateCaseTotals();
+    var next=[caseObj].concat(state.cases);
+    try{window.CSaveCasesNow(next);}catch(e){toast('卦例尚未保存，请先导出数据');return false;}
+    state.cases=next;updateCaseTotals();return true;
   }
 
   function allCases() {
@@ -11051,7 +10898,7 @@ window.CBookEdits = (function () {
               (c.isNew ? ' · 新存入' : '') + '</span></span>' +
             miniHexHTML(c.primary, c.movePos) +
             '<span class="case-card-side"><span class="cat">' + esc(c.cat) + '</span><span class="visit' +
-              (c.revisit ? '' : ' done') + '">' + (c.revisit ? '待回访' : '已归档') + '</span></span>' +
+              (c.revisit ? '' : ' done') + '">' + (c.outcomeStatus==='unverifiable'?'无法核实':c.revisit?(c.followUpAt?'回访 '+c.followUpAt.slice(5):'待回访'):'已归档') + '</span></span>' +
             '</button>';
         }).join('') +
         '</div>';
@@ -11280,6 +11127,7 @@ window.CBookEdits = (function () {
           (caseObj.revisit ? '标记为已回访' : '重新标记待回访') + '</button>' +
         '<button class="btn btn-ghost" data-delete-case data-id="' + esc(caseObj.id) + '">删除卦例</button>' +
       '</div>';
+    if(window.CCases) CCases.decorate(caseObj);
     window.scrollTo(0, 0);
     if (!still() && !params.get('demo')) {
       var title = $('#caseDetail .detail-title');
@@ -11297,62 +11145,20 @@ window.CBookEdits = (function () {
     }
   }
 
-  function saveCaseResult(id) {
-    var textarea = $('#resultText');
-    var keep = $('#keepRevisit');
-    var text = textarea ? textarea.value.trim() : '';
-    if (!text) {
-      if (textarea) {
-        textarea.classList.add('is-invalid');
-        textarea.setAttribute('aria-invalid', 'true');
-        textarea.focus();
-      }
-      toast('补记结果不能为空');
-      return;
-    }
-    var found = null;
-    state.cases.forEach(function (c) {
-      if (c.id === id) {
-        c.result = text;
-        c.revisit = !!(keep && keep.checked);
-        c.resultAt = Date.now();
-        found = c;
-      }
-    });
-    if (!found) return;
-    saveCases();
-    renderCaseDetail(found);
-    renderCaseList();
-    updateCaseTotals();
-    renderHomePanels();
-    toast('结果已补记');
-  }
+  function saveCaseResult(id) { CCases.saveFeedback(id); }
 
   function toggleCaseRevisit(id) {
-    var found = null;
-    state.cases.forEach(function (c) {
-      if (c.id === id) { c.revisit = !c.revisit; found = c; }
-    });
-    if (!found) return;
-    saveCases();
-    renderCaseDetail(found);
-    renderCaseList();
-    updateCaseTotals();
-    renderHomePanels();
-    toast(found.revisit ? '已标记待回访' : '已归档 · 无需回访');
+    var c=allCases().find(function(c){return c.id===id;});if(!c)return;
+    if(CApp.updateCase(Object.assign({},c,{revisit:!c.revisit,outcomeStatus:c.revisit?'observed':'pending'})))toast(c.revisit?'已结束回访':'已重新标记回访');
   }
 
   function deleteCase(id) {
-    var found = allCases().filter(function (c) { return c.id === id; })[0];
-    if (!found) return;
-    if (window.confirm && !window.confirm('删除卦例「' + found.q + '」？删除后不能恢复。')) return;
-    state.cases = state.cases.filter(function (c) { return c.id !== id; });
-    saveCases();
-    closeCaseDetail();
-    renderCaseList();
-    updateCaseTotals();
-    renderHomePanels();
-    toast('卦例已删除');
+    var c=allCases().find(function(c){return c.id===id;});if(!c)return;
+    CUI.confirm('删除这条卦例？','卦例及其反馈会从当前书房移除。','删除').then(function(yes){
+      if(!yes)return;var rows=state.cases.filter(function(c){return c.id!==id;});
+      try{window.CSaveCasesNow(rows);}catch(e){toast('删除未完成，原记录保留');return;}
+      state.cases=rows;closeCaseDetail();renderCaseList();updateCaseTotals();renderHomePanels();toast('卦例已删除');
+    });
   }
 
   /* ================= 设置 / 同步 / 更新 ================= */
@@ -11363,13 +11169,7 @@ window.CBookEdits = (function () {
     if (last) last.textContent = state.syncTime;
   }
 
-  function renderBackups() {
-    var box = $('#backupList');
-    if (!box) return;
-    box.innerHTML = state.backups.map(function (b) {
-      return '<div class="backup-row"><span class="num">' + esc(b.date) + '</span><span class="num">' + esc(b.size) + '</span><button data-restore="' + esc(b.date) + '">恢复</button></div>';
-    }).join('');
-  }
+  function renderBackups() { return CStorage.render(); }
 
   function addBackup() {
     var d = new Date();
@@ -11382,22 +11182,7 @@ window.CBookEdits = (function () {
   }
 
   function runSync() {
-    var btn = $('#syncNow');
-    if (!btn || btn.disabled) return;
-    var original = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = '同步中…';
-    var done = function () {
-      btn.disabled = false;
-      btn.textContent = original;
-      state.syncTime = hhmm();
-      persist();
-      updateSyncTime();
-      addBackup();
-      toast('同步完成 · 本机记录已更新');
-    };
-    if (still()) done();
-    else setTimeout(done, 900);
+    CStorage.create().then(function(){toast('完整备份已保存');}).catch(function(e){toast(e.message);});
   }
 
   function runCheckUpdate() {
@@ -11411,34 +11196,17 @@ window.CBookEdits = (function () {
     var done = function () {
       btn.disabled = false;
       btn.textContent = original;
-      if (status) status.textContent = '已是最新版本 v0.1.0 · 今天 ' + hhmm() + ' 检查';
-      toast('已是最新版本 v0.1.0');
+      if (status) status.textContent = '已是最新版本 v0.6.0 · 今天 ' + hhmm() + ' 检查';
+      toast('已是最新版本 v0.6.0');
     };
     if (still()) done();
     else setTimeout(done, 900);
   }
 
-  function pairNew() {
-    var qr = $('#qrHost');
-    if (qr) {
-      var card = qr.closest('.qr-card');
-      if (card && !still()) {
-        card.style.outline = '2px solid var(--accent)';
-        card.style.outlineOffset = '2px';
-        setTimeout(function () { card.style.outline = ''; card.style.outlineOffset = ''; }, 1400);
-      }
-    }
-    toast('配对二维码已刷新 · 请用手机扫码');
-  }
+  function pairNew() { CStorage.exportFile(); }
 
   /* ================= 事件绑定 ================= */
-  function showResultEditor() {
-    var editor = $('#resultEditor');
-    if (!editor) return;
-    editor.hidden = false;
-    var ta = $('#resultText');
-    if (ta) ta.focus({ preventScroll: false });
-  }
+  function showResultEditor() { CCases.openEditor(); }
   function hideResultEditor() {
     var editor = $('#resultEditor');
     if (editor) editor.hidden = true;
@@ -11510,7 +11278,7 @@ window.CBookEdits = (function () {
     if (t.closest('#readerPrev') || t.closest('#pcPrev') || t.closest('#rv5Prev')) { turnPage(-1); return; }
     if (t.closest('#readerNext') || t.closest('#pcNext') || t.closest('#rv5Next')) { turnPage(1); return; }
     if ((el = t.closest('[data-spread-mode]'))) {
-      state.spreadSingle = el.dataset.spreadMode === 'single';
+      state.spreadSingle = window.innerWidth<=900 || el.dataset.spreadMode === 'single';
       $$('[data-spread-mode]').forEach(function (b) {
         b.setAttribute('aria-pressed', String((b.dataset.spreadMode === 'single') === state.spreadSingle));
       });
@@ -11750,7 +11518,9 @@ window.CBookEdits = (function () {
         e.target.removeAttribute('aria-invalid');
       }
     });
+    var cResizeTimer;
     window.addEventListener('resize', function () {
+      clearTimeout(cResizeTimer); cResizeTimer=setTimeout(function () {
       /* ≤900 强制单页（移动/窄窗默认单页）；放大不强制回双页 */
       if (window.innerWidth <= 900 && !state.spreadSingle) {
         state.spreadSingle = true;
@@ -11759,12 +11529,14 @@ window.CBookEdits = (function () {
         });
       }
       if (state.readerOpen && R5.built) {
-        var ratio = R5.pages.length ? (R5.page + 1) / R5.pages.length : 0;
+        var anchor = R5.focusAnchor || CCore.anchorOf(R5.pages, R5.page);
         buildR5Pages();
-        R5.page = clamp(Math.floor(ratio * R5.pages.length) - (state.spreadSingle ? 0 : 1), 0, Math.max(0, R5.pages.length - 1));
-        renderPages();
+        R5.page = CCore.findAnchorPage(R5.pages, anchor);
+        R5.focusAnchor=anchor;
+        renderPages(); saveReaderPos();
       }
       updateReaderProgress();
+      },140);
     });
 
     /* 起卦方式：roving tabindex + 方向键 */
@@ -12207,8 +11979,8 @@ window.CBookEdits = (function () {
     setRailMin(state.railMin);
     var prefersReduce = false;
     try { prefersReduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (err) { prefersReduce = false; }
-    state.reduced = !!state.reduced || document.documentElement.classList.contains('still') || prefersReduce;
-    document.documentElement.classList.toggle('still', state.reduced);
+    state.reduced = !!state.reduced || prefersReduce;
+    document.documentElement.classList.toggle('still', state.reduced || params.get('still') === '1');
     var mt = $('#motionToggle');
     if (mt) mt.setAttribute('aria-pressed', String(state.reduced));
     var plateNameEl = $('#plateName');
@@ -12622,5 +12394,9 @@ window.CBookEdits = (function () {
 })();
 </script>
 
+<script src="方案预览/common.js"></script>
+<script src="方案预览/c-main.js"></script><script src="方案预览/c-drafts.js"></script>
+<script src="方案预览/c-product.js"></script>
+<script src="方案预览/desktop-bridge.js"></script>
 </body>
 </html>

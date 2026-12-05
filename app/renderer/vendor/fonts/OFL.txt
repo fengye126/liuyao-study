@@ -1,0 +1,5 @@
+﻿朱雀仿宋 (Zhuque Fangsong) v0.212
+Copyright (c) 2023 智琮科技 / 璇玑造字 (TrionesType)
+License: SIL Open Font License 1.1  https://scripts.sil.org/OFL
+Source: https://github.com/TrionesType/zhuque
+可免费商用、嵌入软件；不得单独出售字体文件。

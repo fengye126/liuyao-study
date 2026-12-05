@@ -20,7 +20,8 @@
     if (t.id === 'rv5FallbackOpen') {
       e.preventDefault(); e.stopPropagation();
       var href = t.getAttribute('href') || '';
-      if (typeof desktop.openPdf === 'function') desktop.openPdf(href);
+      if (typeof desktop.openPdfInApp === 'function') desktop.openPdfInApp(href);
+      else if (typeof desktop.openPdf === 'function') desktop.openPdf(href);
       return;
     }
     e.preventDefault(); e.stopPropagation();
@@ -49,10 +50,14 @@
     if (!host) return;
 
     var data = card('<h2 style="font-size:16px;letter-spacing:.1em;margin:0 0 10px">资料</h2>' +
-      '<p id="deskDataState" style="font-size:13px;color:var(--ink-2,#5b5b5b);margin:0 0 12px">正在读取…</p>' +
+      '<p id="deskDataState" style="font-size:13px;color:var(--ink-2,#5b5b5b);margin:0 0 8px">正在读取…</p>' +
+      '<p id="deskDataCounts" style="font-size:12px;color:var(--ink-3,#8a8a8a);margin:0 0 10px"></p>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="deskImport" class="btn btn-primary btn-sm" type="button">导入资料</button>' +
-      '<button id="deskReload" class="btn btn-sm" type="button">重新载入</button></div>' +
-      '<p style="font-size:12px;color:var(--ink-3,#8a8a8a);margin:10px 0 0">选择项目里的 09_原型\\data 文件夹：书文本进本机，录音与图片继续读原路径。</p>');
+      '<button id="deskReload" class="btn btn-sm" type="button">重新载入</button>' +
+      '<button id="deskBackup" class="btn btn-sm" type="button">备份数据</button>' +
+      '<button id="deskRestore" class="btn btn-sm" type="button">恢复数据</button>' +
+      '<button id="deskRevealData" class="btn btn-sm" type="button">打开数据目录</button></div>' +
+      '<p style="font-size:12px;color:var(--ink-3,#8a8a8a);margin:10px 0 0">选择项目里的 09_原型\\data 文件夹：书文本进本机，录音与图片继续读原路径。备份写到数据目录的 backups\\；恢复会先用当前 data.json 做一次备份，再覆盖。</p>');
     data.id = 'deskDataCard';
     host.appendChild(data);
 
@@ -97,6 +102,8 @@
         el.textContent = s.imported
           ? '已导入书文本（' + Math.round((s.booksBytes || 0) / 1024 / 1024 * 10) / 10 + ' MB）'
           : '尚未导入资料：书架会显示空态';
+        var cnt = document.getElementById('deskDataCounts');
+        if (cnt) cnt.textContent = '卦例 ' + (s.caseCount || 0) + ' 条 · 笔记 ' + (s.noteCount || 0) + ' 条 · data.json ' + (s.dataBytes ? Math.round(s.dataBytes / 1024) + ' KB' : '—');
       }).catch(function () {});
     }
     function refreshLan() {
@@ -120,11 +127,39 @@
         }
       }).catch(function () {});
     }
+    function dataState(text) { var el = document.getElementById('deskDataState'); if (el) el.textContent = text; }
     document.getElementById('deskImport').addEventListener('click', function () {
       desktop.importData().then(function (r) {
         if (r && r.ok) { setStatus('资料已导入 · 正在重新载入'); setTimeout(function () { location.reload(); }, 400); }
       });
     });
+    var backupBtn = document.getElementById('deskBackup');
+    if (backupBtn) backupBtn.addEventListener('click', function () {
+      if (typeof desktop.backupData !== 'function') { dataState('当前版本不支持备份'); return; }
+      dataState('正在备份…');
+      desktop.backupData().then(function (r) {
+        dataState(r && r.ok ? ('已备份到 ' + r.dir + '（' + Math.round((r.bytes || 0) / 1024) + ' KB）') : ('备份失败：' + ((r && r.error) || '未知')));
+      }).catch(function () { dataState('备份失败'); });
+    });
+    var restoreBtn = document.getElementById('deskRestore');
+    if (restoreBtn) restoreBtn.addEventListener('click', function () {
+      if (typeof desktop.restorePick !== 'function') { dataState('当前版本不支持恢复'); return; }
+      desktop.restorePick().then(function (r) {
+        if (!r || !r.ok) { if (r && r.error) dataState('恢复失败：' + r.error); return; }
+        var go = function (s) {
+          var msg = '将用备份覆盖当前数据：当前 ' + (s.caseCount || 0) + ' 条卦例 / ' + (s.noteCount || 0) + ' 条笔记；备份里有 ' + (r.cases || 0) + ' 条卦例 / ' + (r.notes || 0) + ' 条笔记。继续？';
+          if (!window.confirm(msg)) return;
+          dataState('正在恢复…');
+          desktop.restoreApply(r.path).then(function (x) {
+            if (x && x.ok) { dataState('已恢复，正在重新载入…'); setTimeout(function () { location.reload(); }, 400); }
+            else dataState('恢复失败：' + ((x && x.error) || '未知'));
+          });
+        };
+        if (typeof desktop.dataStatus === 'function') desktop.dataStatus().then(go).catch(function () { go({}); }); else go({});
+      });
+    });
+    var revealDataBtn = document.getElementById('deskRevealData');
+    if (revealDataBtn) revealDataBtn.addEventListener('click', function () { if (typeof desktop.revealData === 'function') desktop.revealData(); });
     document.getElementById('deskReload').addEventListener('click', function () { location.reload(); });
     document.getElementById('deskLanRegen') && document.getElementById('deskLanRegen').addEventListener('click', function () {
       if (typeof desktop.lanRegenPair !== 'function') return;
@@ -280,9 +315,11 @@
 
 
     if (document.getElementById('deskCheckUpdate')) {
+      var currentVersion = '';
       desktop.info().then(function (info) {
+        currentVersion = (info && info.version) || '';
         var el = document.getElementById('deskVerState');
-        if (el && info && info.version) el.textContent = '当前版本 v' + info.version;
+        if (el && currentVersion) el.textContent = '当前版本 v' + currentVersion;
       }).catch(function () {});
       document.getElementById('deskCheckUpdate').addEventListener('click', function () {
         var el = document.getElementById('deskVerState');
@@ -290,8 +327,12 @@
         if (typeof desktop.checkUpdate !== 'function') { if (el) el.textContent = '当前版本不支持检查更新'; return; }
         desktop.checkUpdate().then(function (r) {
           if (!el) return;
-          if (r && r.hasUpdate) el.textContent = '发现新版本 v' + r.version + '（弹窗里可直接下载）';
-          else el.textContent = '已是最新版本 v' + ((r && r.version) || (window.__deskVersion || '')) + ' · ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+          if (!r || r.ok === false) {
+            el.textContent = '检查失败：' + ((r && r.error === 'network') ? '连不上 GitHub，可点「打开发布页」查看' : ((r && r.error) || '没有返回结果'));
+            return;
+          }
+          if (r.hasUpdate) el.textContent = '发现新版本 v' + r.version + '（当前 v' + (r.current || currentVersion) + '，弹窗里可直接下载）';
+          else el.textContent = '已是最新版本 v' + (r.version || currentVersion) + ' · ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
         }).catch(function () { if (el) el.textContent = '检查失败，可点「打开发布页」查看'; });
       });
       document.getElementById('deskOpenRelease').addEventListener('click', openReleases);

@@ -74,14 +74,38 @@ html[data-proposal="C"] .spread-page{height:100%;min-height:0;padding:30px clamp
 html[data-proposal="C"] .spread-page .pg-body{max-width:none}
 html[data-proposal="C"] .rv5-pager{flex:0 0 54px;min-height:54px;margin:0;border-top:1px solid var(--line);padding:4px;background:var(--c-glass);backdrop-filter:blur(16px)}
 html[data-proposal="C"].c-reader-open .tabbar{display:none}
-html[data-proposal="C"] .curl-leaf.is-turning{animation-duration:400ms}
+html[data-proposal="C"] .curl-leaf.is-turning{animation-duration:460ms}
 .book-spread.is-chart{display:block;background-color:var(--read-bg-color);background-image:var(--read-bg);overflow:hidden;touch-action:none}
 .book-spread.is-chart>.spread-page,.book-spread.is-chart>.spread-gutter{display:none!important}
 .book-chart{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden;color:var(--read-ink)}
 .book-chart-pan{width:min(100%,1030px);transform-origin:50% 50%;will-change:transform}
 .bc-title{text-align:center;font:22px/1.7 var(--font-title);white-space:pre-wrap;margin-bottom:10px}.bc-meta{text-align:center;font-size:14px;color:var(--read-ink-2);margin-bottom:24px}
-.bc-row{display:grid;grid-template-columns:3em 9em 86px 1em 2em 86px 9em;align-items:center;gap:12px;min-height:64px;font:17px/1.5 var(--font-fang)}
-.bc-data small{display:block;font-size:12px;color:var(--read-ink-2)}.bc-yao{display:block;height:3px;background:var(--read-ink)}.bc-yao.yin{background:linear-gradient(90deg,var(--read-ink) 44%,transparent 44% 56%,var(--read-ink) 56%)}
+.bc-row{display:grid;grid-template-columns:3.2em minmax(0,1fr) 1.5em minmax(64px,1.1fr) 1.7em minmax(64px,1.1fr) minmax(0,1fr);align-items:center;gap:8px;min-height:62px;font:17px/1.5 var(--font-fang)}
+/* 书内卦表：世应与六亲纳甲挨在一起（列序 1六神 2本卦六亲 3世应 4本爻 5动 6变爻 7变卦六亲） */
+.spread-page .bc-row{gap:10px}
+.spread-page .bc-row>span{grid-row:1}
+/* 没有六神列的卦表（增删卜易这类只有六亲纳甲的书）：收起第一列，别在左边留一条空档 */
+.spread-page .bc-row.no-beast{grid-template-columns:minmax(0,1fr) 1.4em minmax(56px,1.1fr) 1.6em minmax(56px,1.1fr) minmax(0,1fr)}
+.spread-page .bc-row.no-beast>span:nth-child(1){display:none}
+.spread-page .bc-row.no-beast>span:nth-child(2){grid-column:1}
+.spread-page .bc-row.no-beast>span:nth-child(4){grid-column:2}
+.spread-page .bc-row.no-beast>span:nth-child(3){grid-column:3}
+.spread-page .bc-row.no-beast>span:nth-child(5){grid-column:4}
+.spread-page .bc-row.no-beast>span:nth-child(6){grid-column:5}
+.spread-page .bc-row.no-beast>span:nth-child(7){grid-column:6}
+.spread-page .bc-row>span:nth-child(1){grid-column:1}
+.spread-page .bc-row>span:nth-child(2){grid-column:2}
+.spread-page .bc-row>span:nth-child(4){grid-column:3}
+.spread-page .bc-row>span:nth-child(3){grid-column:4}
+.spread-page .bc-row>span:nth-child(5){grid-column:5}
+.spread-page .bc-row>span:nth-child(6){grid-column:6}
+.spread-page .bc-row>span:nth-child(7){grid-column:7}
+.bc-data small{display:block;font-size:12px;color:var(--read-ink-2)}
+/* 卦画爻线：加粗到看得清阴阳，阴爻中缝 14%；宽度跟着列宽走 */
+.bc-yao{display:block;width:100%;height:max(5px,calc(var(--read-size,18px) * .34));background:var(--read-ink);border-radius:0}
+.bc-yao.yin{background:linear-gradient(90deg,var(--read-ink) 0 43%,transparent 43% 57%,var(--read-ink) 57% 100%)}
+.bc-mark{justify-self:center;color:var(--read-ink-2);font-size:12px;letter-spacing:.04em}
+.bc-row>span:nth-child(5){color:var(--read-accent);font-size:13px;justify-self:center}
 @media(max-width:1100px){html[data-proposal="C"].proposal-plate-active #plate{min-height:calc(100dvh - 80px);padding:22px}.c-term-count{font-size:11px}.c-top-widgets{gap:12px}.bc-row{font-size:14px;grid-template-columns:3em 8em 60px 1em 2em 60px 8em;gap:8px}}
 @media(max-width:900px){html[data-proposal="C"] #view-study .hero{grid-template-columns:1fr 190px;padding:26px;min-height:290px}html[data-proposal="C"] #view-study .hero-title{font-size:32px}html[data-proposal="C"] .tb-ganzhi{display:none}html[data-proposal="C"] .rv5-bar{padding-inline:10px}.c-term-count{display:none}.bc-row{font-size:13px;grid-template-columns:3em 7em 50px 1em 2em 50px 7em}}
 @media(max-width:640px){html[data-proposal="C"] #view-study .hero{grid-template-columns:1fr;padding:25px;min-height:0}html[data-proposal="C"] #view-study .hero-side{display:none!important}html[data-proposal="C"] #view-study .hero-title{font-size:29px}html[data-proposal="C"] .cast-panel{padding:22px 18px}html[data-proposal="C"] .cast-stage{min-height:460px}html[data-proposal="C"].proposal-plate-active #plate{padding:16px 10px;min-height:calc(100dvh - 80px)}html[data-proposal="C"].proposal-plate-active .ph6-time{font-size:14px}html[data-proposal="C"].proposal-plate-active .ph6-pillars{font-size:13px}html[data-proposal="C"].proposal-plate-active .star-c,html[data-proposal="C"].proposal-plate-active .star-c b{font-size:11px}html[data-proposal="C"] .plate6-head,html[data-proposal="C"] .plate6-row{grid-template-columns:2.4em minmax(0,1fr) 1.3em minmax(0,1fr);gap:4px}html[data-proposal="C"] .p6-ben{grid-template-columns:2.3em 2.4em 1.2em 35px auto;gap:1px 2px}html[data-proposal="C"] .p6-bian{grid-template-columns:35px auto 2.3em 2.4em 1.2em;gap:1px 2px}html[data-proposal="C"] .p6-yao{width:35px}html[data-proposal="C"] .p6-kin,html[data-proposal="C"] .p6-gz,html[data-proposal="C"] .p6-wx{font-size:10px}html[data-proposal="C"] .plate6-head .p6-col b{font-size:13px}html[data-proposal="C"] .spread-page{padding:24px 22px 30px}.bc-row{font-size:12px;grid-template-columns:3em 7em 46px 1em 2em 46px 7em;gap:6px}.book-chart-pan{min-width:550px}.book-chart{padding:14px}.bc-title{font-size:17px}.bc-meta{font-size:12px}.bc-row{min-height:48px}html[data-proposal="C"] .rv5-bar{flex-basis:100px;min-height:100px;gap:4px}html[data-proposal="C"] #wrDate{font-size:7px}html[data-proposal="C"] #wrStar{font-size:9px}}
@@ -195,11 +219,56 @@ html[data-proposal="C"] .case-card,html[data-proposal="C"] .book-open{backdrop-f
 .lesson-card.is-missing-media{border-color:#dcc49a}
 .bv6-cover .asset-badge{position:absolute;right:6px;top:6px;margin:0;z-index:2}
 
-/* 书中卦象表：保留空格、等宽显示，避免六亲纳甲挤成一团 */
-.spread-page p.book-tbl{white-space:pre-wrap;word-break:break-all;font-family:var(--font-song,serif);font-size:.62em;line-height:1.55;letter-spacing:0;text-indent:0;margin:.15em 0;padding-bottom:2px}
-.spread-page p.book-tbl::-webkit-scrollbar{height:3px}
+/* 书中卦象表：保留空格、按列对齐，字号略小以免换行成团 */
+.spread-page p.book-tbl{white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere;text-align:left;font-family:var(--font-song,serif);font-size:.76em;line-height:1.78;letter-spacing:0;text-indent:0;margin:.14em 0;padding-bottom:1px;color:var(--read-ink)}
+/* 表格式短行（卦名表、浑天甲子、目录等）单独成行，不参与并段；左对齐，别被两端对齐拉散 */
+.spread-page p.book-line{white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere;text-align:left;text-indent:0;margin:.12em 0;line-height:1.75;color:var(--read-ink)}
 
-/* 卦画爻线：替代缺字的 ▅ */
-.spread-page .hx-line{display:inline-block;width:4.4ch;height:.42em;margin:0 .18ch;vertical-align:middle;background:currentColor;border-radius:1px}
-.spread-page .hx-line.hx-yin{background:linear-gradient(90deg,currentColor 0 41%,transparent 41% 59%,currentColor 59% 100%)}
-.spread-page p.book-tbl .hx-line{width:4.2ch}
+/* 卦画爻线：替代缺字的 ▅；按正文字号缩放，阴阳一眼可分 */
+.spread-page .hx-line{
+  display:inline-block;width:calc(var(--read-size,18px) * 1.5);
+  height:max(5px,calc(var(--read-size,18px) * .33));
+  margin:0 .26em;vertical-align:-.06em;background:currentColor;border-radius:0;
+}
+.spread-page .hx-line.hx-yin{background:linear-gradient(90deg,currentColor 0 43%,transparent 43% 57%,currentColor 57% 100%)}
+.spread-page p.book-tbl .hx-line{width:calc(var(--read-size,18px) * 1.28);margin:0 .18em}
+
+/* 64 卦八卦宫全图：按纳甲引擎重建的卦表，四卦一排 */
+.spread-page .book-palace{margin:.55em 0 1em;break-inside:avoid}
+.spread-page .book-palace .bp-title{display:flex;align-items:baseline;gap:.5em;margin:0 0 .4em;font:400 calc(var(--read-size,18px) * .78)/1.45 var(--font-title);letter-spacing:.08em;color:var(--read-ink)}
+.spread-page .book-palace .bp-title small{font-size:.72em;letter-spacing:.04em;color:var(--read-ink-2)}
+.spread-page .book-palace .bp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em .5em}
+.spread-page .book-palace .bp-hex{min-width:0}
+.spread-page .book-palace .bp-name{margin:0 0 .25em;font:400 calc(var(--read-size,18px) * .7)/1.35 var(--font-title);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--read-ink)}
+.spread-page .book-palace .bp-row{display:grid;grid-template-columns:auto 3.6ch 1.6ch;justify-content:start;align-items:center;column-gap:.45em;font-size:calc(var(--read-size,18px) * .62);line-height:1.62;white-space:nowrap}
+.spread-page .book-palace .bp-rel{overflow:hidden;text-overflow:ellipsis}
+.spread-page .book-palace .bp-mark{text-align:center;color:var(--read-ink-2);font-size:.92em}
+.spread-page .book-palace .hx-line{width:calc(var(--read-size,18px) * 1.05);height:max(4px,calc(var(--read-size,18px) * .27));margin:0}
+@media(max-width:900px){.spread-page .book-palace .bp-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:24em}}
+
+/* ============================================================
+   2026-11-28 阅读器四修复：页码进书页 / 去中缝 / 爻线清晰 / 卷页
+   ============================================================ */
+/* ① 底部页码栏整条撤掉，页数由书页页脚承担（DOM 已删，这里兜底） */
+.rv5-pager{display:none !important}
+
+/* ② 双页平滑相接：不再画中缝凹痕，也不给单页加内阴影 */
+.spread-gutter{display:none !important}
+html[data-proposal="C"] .book-spread:not(.is-single) .spread-page{box-shadow:none !important}
+/* 估行有偏差时也不许正文溢到纸外 */
+.spread-page{overflow:hidden}
+
+/* ③ 页码落在书页页脚正中，像实体书的下方页码 */
+.spread-page .pg-num,
+.spread-page.left .pg-num,
+.spread-page.right .pg-num{
+  position:absolute;bottom:12px;left:0;right:0;transform:none;text-align:center;
+  font-family:var(--font-mono);font-size:10px;line-height:1.4;letter-spacing:.2em;
+  color:var(--read-ink-3);pointer-events:none;user-select:none;
+}
+
+/* ④ 卷页：叶片正面=当前页，背面=即将露出的那一页（正常方向可读），带一道柔光 */
+.curl-leaf .curl-back{overflow:hidden}
+.curl-leaf .curl-back .pg-body{transform:none;opacity:1}
+.curl-leaf .curl-shade{transition:opacity 160ms linear}
+@media(prefers-reduced-motion:reduce){.curl-leaf{display:none}}

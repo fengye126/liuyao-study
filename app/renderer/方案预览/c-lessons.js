@@ -194,7 +194,9 @@ window.CLessons = (() => {
     view.dataset.lessonN=String(item.n||'');view.dataset.lessonTitle=item.title||'';
     view.querySelector('.lesson-img').hidden=!item.img;
     let toolbar=view.querySelector('.c-lesson-tools');if(!toolbar){toolbar=document.createElement('div');toolbar.className='c-lesson-tools';view.querySelector('.lesson-bar').after(toolbar)}
-    toolbar.innerHTML='<span id="cTranscriptState"></span><div><button class="btn btn-sm" id="cLessonOriginal" aria-pressed="false">原文</button><button class="btn btn-sm" id="cLessonCorrect">校对</button>'+(item.img?'<button class="btn btn-sm" id="cLessonImage" aria-expanded="false">配图</button>':'')+'<button class="btn btn-sm" id="cLessonBookmark">记下此刻</button></div>';
+    toolbar.innerHTML='<span id="cTranscriptState"></span><div><button class="btn btn-sm" id="cLessonOriginal" aria-pressed="false">原文</button><button class="btn btn-sm" id="cLessonCorrect">校对</button>'+(item.img?'<button class="btn btn-sm" id="cLessonImage" aria-expanded="false">配图</button>':'')+'<button class="btn btn-sm" id="cLessonBookmark">记下此刻</button><button class="btn btn-sm" id="cLessonReport">报错</button><button class="btn btn-sm" id="cLessonSpeed">1×</button><button class="btn btn-sm" id="cLessonBack10">-10秒</button></div>';
+    const errBtn=document.querySelector('#cLessonReport');
+    if(errBtn){let c=0;try{c=(JSON.parse(localStorage.getItem('liuyao.lessonErrors.v1')||'[]')||[]).filter(x=>Number(x.n)===Number(item.n)).length}catch{} errBtn.textContent=c?('报错 '+c):'报错';}
     let bookmarks=document.querySelector('#cLessonBookmarks');if(!bookmarks){bookmarks=document.createElement('aside');bookmarks.id='cLessonBookmarks';bookmarks.setAttribute('aria-label','听课笔记');view.querySelector('.lesson-audio').after(bookmarks)}
     renderText();renderBookmarks();const audio=document.querySelector('#lessonAudio'),r=record();decorateSync(view,audio);lessonBookLinks();decorateLessonTools(view);
     const position=r.position;onResume=()=>{if(current===item&&position>0&&Number.isFinite(audio.duration))audio.currentTime=Math.min(position,Math.max(0,audio.duration-1));};if(audio.readyState>=1)onResume();else audio.addEventListener('loadedmetadata',onResume,{once:true});
@@ -232,7 +234,7 @@ window.CLessons = (() => {
       const row=document.createElement('div');row.className='c-audio-row';button.before(row);row.append(button);
       const lessonMatch=(app.lessons()||[]).find(l=>norm(l.audio)===norm(button.dataset.audioSrc));
       if(lessonMatch){button.dataset.lessonN=String(lessonMatch.n);}
-      const open=document.createElement('button');open.type='button';open.className='btn btn-sm';open.textContent=lessonMatch?'学习（有整理稿）':'学习';open.setAttribute('aria-label','学习：'+button.dataset.audioTitle);
+      const open=document.createElement('button');open.type='button';open.className='btn btn-sm';open.textContent=(lessonMatch&&String(lessonMatch.text||'').trim())?'学习（有整理稿）':'学习';open.setAttribute('aria-label','学习：'+button.dataset.audioTitle);
       open.addEventListener('click',()=>{if(lessonMatch)app.openLesson(lessonMatch.n);else app.showLesson({id:'audio:'+button.dataset.audioSrc,title:button.dataset.audioTitle,audio:button.dataset.audioSrc,text:'',img:''})});row.append(open);
     }
     filter();
@@ -246,8 +248,29 @@ window.CLessons = (() => {
     const d=CUI.dialog('听课笔记',`<time class="c-bookmark-time">${stamp(time)}</time><textarea rows="5" placeholder="记下此刻的理解或疑问" aria-label="听课笔记">${esc(selected)}</textarea>`,[{value:'cancel',label:'取消'},{value:'save',label:'保存',primary:true}]);
     d.result.then(({value,form})=>{if(value!=='save')return;const note=form.querySelector('textarea').value.trim();if(!note)return;const r=record();r.bookmarks=r.bookmarks||[];r.bookmarks.push({id:crypto.randomUUID(),time,note,at:Date.now()});if(persist())renderBookmarks()});
   }
+  function reportError(){
+    const audio=document.querySelector('#lessonAudio');
+    const t=Number.isFinite(audio?.currentTime)?audio.currentTime:0;
+    const d=CUI.dialog('听到错字',`<p class="c-muted">时间 ${stamp(t)}</p><textarea id="cErrHeard" rows="2" placeholder="听到的字（可选）"></textarea><textarea id="cErrFix" rows="2" placeholder="正确说法（可选）"></textarea>`,[{value:'cancel',label:'取消'},{value:'save',label:'保存',primary:true}]);
+    d.result.then(({value,form})=>{
+      if(value!=='save')return;
+      const heard=String(form.querySelector('#cErrHeard')?.value||'').trim();
+      const fix=String(form.querySelector('#cErrFix')?.value||'').trim();
+      if(!heard&&!fix){app.toast('至少填一项');return;}
+      let list=[];try{list=JSON.parse(localStorage.getItem('liuyao.lessonErrors.v1')||'[]')||[]}catch{}
+      list.push({n:current?.n,title:current?.title,time:t,heard,fix,at:Date.now()});
+      try{localStorage.setItem('liuyao.lessonErrors.v1',JSON.stringify(list))}catch{app.toast('保存失败，请先导出数据');return;}
+      const btn=document.querySelector('#cLessonReport');
+      if(btn){const c=list.filter(x=>Number(x.n)===Number(current?.n)).length;btn.textContent='报错 '+c;}
+      app.toast('已记下 '+stamp(t)+' 的错字');
+    });
+  }
   function init(api){app=api;const audio=document.querySelector('#lessonAudio');audio.addEventListener('timeupdate',()=>savePosition());audio.addEventListener('pause',()=>savePosition(true));window.addEventListener('pagehide',()=>savePosition(true));
-    document.addEventListener('click',e=>{if(e.target.closest('#cLessonOriginal')){raw=!raw;renderText()}else if(e.target.closest('#cLessonCorrect'))correct();else if(e.target.closest('#cLessonImage')){const v=document.querySelector('#view-lesson'),on=v.classList.toggle('c-show-lesson-image');document.querySelector('#cLessonImage').setAttribute('aria-expanded',String(on));if(on){imageScroll=window.scrollY;if(innerWidth<=900)v.querySelector('.lesson-img').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}else if(innerWidth<=900)window.scrollTo(0,imageScroll);}else if(e.target.closest('#cLessonBookmark'))bookmark();else{const b=e.target.closest('[data-c-audio-bookmark]');if(b){const found=(record().bookmarks||[]).find(x=>x.id===b.dataset.cAudioBookmark);if(found)audio.currentTime=found.time;}}});
+    document.addEventListener('click',e=>{if(e.target.closest('#cLessonOriginal')){raw=!raw;renderText()}else if(e.target.closest('#cLessonCorrect'))correct();else if(e.target.closest('#cLessonImage')){const v=document.querySelector('#view-lesson'),on=v.classList.toggle('c-show-lesson-image');document.querySelector('#cLessonImage').setAttribute('aria-expanded',String(on));if(on){imageScroll=window.scrollY;if(innerWidth<=900)v.querySelector('.lesson-img').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}else if(innerWidth<=900)window.scrollTo(0,imageScroll);}else if(e.target.closest('#cLessonBookmark'))bookmark();
+    else if(e.target.closest('#cLessonReport'))reportError();
+    else if(e.target.closest('#cLessonSpeed')){const a=document.querySelector('#lessonAudio');if(a){const rates=[1,1.25,1.5,0.75];const i=rates.indexOf(a.playbackRate);a.playbackRate=rates[(i+1)%rates.length];e.target.textContent=(a.playbackRate===1?'1×':a.playbackRate+'×');}}
+    else if(e.target.closest('#cLessonBack10')){audio.currentTime=Math.max(0,audio.currentTime-10);}
+    else{const b=e.target.closest('[data-c-audio-bookmark]');if(b){const found=(record().bookmarks||[]).find(x=>x.id===b.dataset.cAudioBookmark);if(found)audio.currentTime=found.time;}}});
   }
   document.addEventListener('click',e=>{const b=e.target.closest('[data-c-lesson-seek]');if(b){const a=document.querySelector('#lessonAudio');if(a&&Number.isFinite(a.duration))a.currentTime=Math.min(Number(b.dataset.cLessonSeek),a.duration-1)}});
   return {init,render,beforeRender,decorateAudio,tidy,paragraphs};

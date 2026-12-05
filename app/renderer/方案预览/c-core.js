@@ -55,20 +55,141 @@ window.CCore = (() => {
     wrap.setAttribute('aria-valuemin','0');wrap.setAttribute('aria-valuemax','359');
   }
   const beast=/^(螣蛇|腾蛇|白虎|勾陈|勾陳|朱雀|青龙|青龍|玄武)/;
+  /* 64 卦八卦宫全图：PDF 文字层把四列卦表压成一行行，改用纳甲引擎重建 */
+  const PALACE_ORDER=['乾','坎','艮','震','巽','离','坤','兑'];
+  const PALACE_NAMES={
+    乾:['乾为天','天风姤','天山遁','天地否','风地观','山地剥','火地晋','火天大有'],
+    坎:['坎为水','水泽节','水雷屯','水火既济','泽火革','雷火丰','地火明夷','地水师'],
+    艮:['艮为山','山火贲','山天大畜','山泽损','火泽睽','天泽履','风泽中孚','风山渐'],
+    震:['震为雷','雷地豫','雷水解','雷风恒','地风升','水风井','泽风大过','泽雷随'],
+    巽:['巽为风','风天小畜','风火家人','风雷益','天雷无妄','火雷噬嗑','山雷颐','山风蛊'],
+    离:['离为火','火山旅','火风鼎','火水未济','山水蒙','风水涣','天水讼','天火同人'],
+    坤:['坤为地','地雷复','地泽临','地天泰','雷天大壮','泽天夬','水天需','水地比'],
+    兑:['兑为泽','泽水困','泽地萃','泽山咸','水山蹇','地山谦','雷山小过','雷泽归妹']
+  };
+  const PALACE_ELEMENT={乾:'金',坎:'水',艮:'土',震:'木',巽:'木',离:'火',坤:'土',兑:'金'};
+  const TRI_BITS={'乾':'111','兑':'110','离':'101','震':'100','巽':'011','坎':'010','艮':'001','坤':'000'};
+  const CHAR_TRI={'天':'乾','泽':'兑','火':'离','雷':'震','风':'巽','水':'坎','山':'艮','地':'坤'};
+  const palaceCache={};
+  function bitsOfName(name){
+    let up,low;
+    if(name.indexOf('为')>=0){up=low=name.charAt(0);}
+    else{up=CHAR_TRI[name.charAt(0)];low=CHAR_TRI[name.charAt(1)];}
+    const u=TRI_BITS[up],l=TRI_BITS[low];
+    return u&&l?l+u:'';
+  }
+  function palaceHex(name,nameMap,engine){
+    const bits=(nameMap&&nameMap[name])||bitsOfName(name);
+    if(!bits||bits.length!==6)return null;
+    if(palaceCache[name])return palaceCache[name];
+    const lines=bits.split('').map(b=>b==='1'?'young_yang':'young_yin');
+    let data;
+    try{data=engine.getNaJiaData({lines},new Date(),'甲');}catch(e){return null;}
+    if(!data||data.length!==6)return null;
+    palaceCache[name]={name:name,rows:data.slice().reverse().map((r,i)=>({
+      rel:String(r.liuQin||'')+(r.branch||'')+(r.fiveElement||''),
+      mark:r.shiYing||'',
+      yin:lines[5-i]==='young_yin'
+    }))};
+    return palaceCache[name];
+  }
+  function palaceBands(nameMap){
+    const engine=typeof window!=='undefined'&&(window.LiuYaoNS||window.LiuYao);
+    if(!engine||!engine.getNaJiaData)return [];
+    const out=[];
+    PALACE_ORDER.forEach(palace=>{
+      const names=PALACE_NAMES[palace];
+      for(let i=0;i<names.length;i+=4){
+        const hexes=names.slice(i,i+4).map(n=>palaceHex(n,nameMap,engine)).filter(Boolean);
+        if(hexes.length===4)out.push({palace:palace,element:PALACE_ELEMENT[palace],title:i===0,hexes:hexes});
+      }
+    });
+    return out;
+  }
+  function palaceRange(lines){
+    for(let i=0;i<lines.length;i++){
+      if(lines[i].replace(/\s+/g,'')!=='八卦宫全图')continue;
+      let j=i+1;while(j<lines.length&&!lines[j].trim())j++;
+      if(j>=lines.length||!/^[乾坎艮震巽离坤兑]宫八卦/.test(lines[j].trim()))continue;
+      let end=j;
+      while(end<lines.length){
+        const s=lines[end].trim();
+        if(!s){end++;continue;}
+        if(/^[乾坎艮震巽离坤兑]宫八卦/.test(s)){end++;continue;}
+        if(s.length<=200&&!/[，。；：、？！,.;:?!]/.test(s)&&
+          (/[▅━─—]/.test(s)||/^(父母|兄弟|子孙|子孫|妻财|妻財|官鬼)/.test(s)||/^[一-鿿\s]+$/.test(s))){end++;continue;}
+        break;
+      }
+      const found=new Set();
+      for(let k=i;k<end;k++){const t=lines[k].trim();if(/^[乾坎艮震巽离坤兑]宫八卦$/.test(t))found.add(t);}
+      if(found.size>=8)return {start:i,end:end};
+    }
+    return null;
+  }
   const yao=/[▅━─—]+(?:[ \u3000]+[▅━─—]+)?/g;
-  function parseRow(raw){
-    const name=raw.trim().match(beast)?.[0];if(!name)return null;
-    const shapes=[...raw.matchAll(yao)];if(!shapes.length)return null;
+  const YAO_DATA=/(父母|兄弟|子孙|子孫|妻财|妻財|官鬼)[甲乙丙丁戊己庚辛壬癸]?[子丑寅卯辰巳午未申酉戌亥][金木水火土]/g;
+  const MOVING=/[○〇×xX]/;
+  /* 一行卦表：爻线、六亲纳甲、世应、动爻；六神可有可无（有的书 OCR 丢了六神列） */
+  function splitRow(raw){
+    const shapes=[...raw.matchAll(yao)];
     const clean=raw.replace(/\s+/g,'');
-    const data=[...clean.matchAll(/(父母|兄弟|子孙|子孫|妻财|妻財|官鬼)[甲乙丙丁戊己庚辛壬癸]?[子丑寅卯辰巳午未申酉戌亥][金木水火土]/g)].map(m=>m[0]);
+    const data=[...clean.matchAll(YAO_DATA)].map(m=>m[0]);
     if(!data.length)return null;
-    let ben=data[0]||'',bian=shapes.length>1?(data.at(-1)||''):'';
-    let fu='';if(data.length>shapes.length){fu=data[0];ben=data[1]||ben;}
+    const moving=MOVING.test(raw);
+    /* 动爻行 OCR 常把爻线丢掉，只剩 ○ / ×：仍当卦表行，阴阳由 ○（老阳）/×（老阴）推 */
+    if(!shapes.length&&!moving)return null;
+    /* 一行里挤了 3 组以上卦画（4 宫并排的那种压平表）不按单行卦表处理，交给正文 */
+    if(shapes.length>2)return null;
+    const yang=i=>shapes[i]?!/\s/.test(shapes[i][0]):!/[×xX]/.test(raw);
+    let ben=data[0]||'',bian='';
+    if(shapes.length>1||(data.length>1&&moving))bian=data.at(-1)||'';
+    let fu='';
+    if(data.length>(shapes.length||1)){fu=data[0];ben=data[1]||ben;}
     const boundary=shapes[1]?.index??raw.length;
-    return {beast:name,ben,bian,fu,yin:/\s/.test(shapes[0][0]),byin:shapes[1]?/\s/.test(shapes[1][0]):false,
-      moving:/[○〇×xX]→?/.test(raw),mark:raw.slice(0,boundary).match(/[世应應]/)?.[0]||'',bmark:raw.slice(boundary).match(/[世应應]/)?.[0]||'',raw};
+    return {ben,bian,fu,yin:!yang(0),byin:shapes[1]?/\s/.test(shapes[1][0]):false,
+      moving,noShape:!shapes.length,
+      mark:raw.slice(0,boundary).match(/[世应應]/)?.[0]||'',bmark:raw.slice(boundary).match(/[世应應]/)?.[0]||'',raw};
+  }
+  function parseRow(raw){
+    const name=String(raw||'').trim().match(beast)?.[0];
+    if(!name)return null;
+    const r=splitRow(raw);
+    return r?Object.assign({beast:name},r):null;
+  }
+  /* 无六神的卦表行：六亲纳甲打头（728 页实战书、增删卜易的部分表格） */
+  function parseRowNoBeast(raw){
+    const t=String(raw||'').trim();
+    if(!t||t.length>44||beast.test(t))return null;
+    const r=splitRow(t);
+    return r?Object.assign({beast:''},r):null;
   }
   /* OCR 卦表归一化：728 页（\ 阳 / \\ 阴）与增删卜易（、 阳 / 、、 阴，塍蛇→腾蛇） */
+  /* 记号式卦表行 → 统一写成「六神 ▅▅▅▅▅ 六亲干支 世应 [○→ ▅▅▅▅▅ 变六亲]」。
+     只处理用 、 \\ ■ 工 二 这类非 ▅ 记号的行，已经规整的行不碰。 */
+  const MARKER=/、{1,2}|\\{1,2}|■{1,2}|[工二]{1,2}/;
+  function canonMarkerRow(line){
+    const t=String(line||'').trim();
+    if(!t||t.length>64)return '';
+    if(!MARKER.test(t))return '';
+    if(/[▅━─—]/.test(t))return '';
+    const bm=t.match(beast);
+    if(!bm)return '';
+    const rest=t.slice(bm[0].length);
+    const groups=[...rest.matchAll(YAO_DATA)].map(m=>m[0]);
+    if(!groups.length)return '';
+    const mk=rest.match(MARKER)[0];
+    const yin=mk.length>=2||/^[工二]/.test(mk)||mk==='■';
+    const moving=/[○〇×xX]/.test(rest);
+    const mark=(rest.match(/[世应應]/)||[''])[0];
+    const shape=yin?'▅▅ ▅▅':'▅▅▅▅▅';
+    const flip=yin?'▅▅▅▅▅':'▅▅ ▅▅';
+    let ben=groups[0], bian='';
+    if(groups.length>1){
+      if(moving){bian=groups[groups.length-1];}
+      else{ben=groups[groups.length-1];} /* 两组又没有动爻：前一组是伏神 */
+    }
+    return bm[0]+' '+shape+(moving?' ○':'')+' '+ben+(mark?' '+mark:'')+(bian?' ○→ '+flip+' '+bian:'');
+  }
   function normalizeOcrText(text){
     const raw=String(text||'').replace(/\r/g,'').split('\n').map(l=>l.replace(/塍蛇/g,'腾蛇').trim());
     const out=[];let pendingBeast='';
@@ -87,6 +208,9 @@ window.CCore = (() => {
         pendingBeast='';
         continue;
       }
+      /* 增删卜易这类 `、`/`、、`/`■` 记号的卦表行：六神打头、六亲纳甲、可能带伏神或变卦 */
+      const canon=canonMarkerRow(line);
+      if(canon){out.push(canon);pendingBeast='';continue;}
       const m=line.match(ROW);
       if(m){
         let mark='',moving='';
@@ -123,7 +247,38 @@ window.CCore = (() => {
     }
     const out=[],plain=[];
     const flush=()=>{if(plain.length){out.push({text:plain.join('\n')});plain.length=0}};
+    /* 版面重排后「64 卦八卦宫全图」的标题与宫名可能被并掉：用「前文提到全图 + 后面一大段多列卦画」兜底识别 */
+    function figureRange(ls){
+      for(let i=0;i<ls.length;i++){
+        if(ls[i].replace(/\s+/g,'').indexOf('八卦宫全图')<0)continue;
+        let j=i+1,cnt=0;
+        while(j<ls.length&&cnt<140){
+          const s=ls[j].trim();
+          if(!s){j++;continue;}
+          const groups=(s.match(/(父母|兄弟|子孙|子孫|妻财|妻財|官鬼)[甲乙丙丁戊己庚辛壬癸]?[子丑寅卯辰巳午未申酉戌亥][金木水火土]/g)||[]).length;
+          if(groups>=2&&/[▅━─—]/.test(s)){cnt++;j++;continue;}
+          if(s.length<=30&&!/[。，；：！？]/.test(s)){j++;continue;}
+          break;
+        }
+        if(cnt>=20)return {start:i+1,end:j};
+      }
+      return null;
+    }
+    const pRange=palaceRange(lines),pBands=palaceBands(nameMap);
+    const fRange=(!pRange||!pBands.length)?figureRange(lines):null;
     for(let i=0;i<lines.length;i++){
+      if(pRange&&pBands.length&&i===pRange.start){
+        flush();
+        pBands.forEach(b=>out.push({palace:b}));
+        i=pRange.end-1;
+        continue;
+      }
+      if(!pRange&&fRange&&pBands.length&&i===fRange.start){
+        flush();
+        pBands.forEach(b=>out.push({palace:b}));
+        i=fRange.end-1;
+        continue;
+      }
       if(/主变卦|主變卦/.test(lines[i])&&Object.keys(nameMap).length){
         const title=lines[i],names=Object.keys(nameMap).sort((a,b)=>b.length-a.length).filter(n=>title.includes(n)).sort((a,b)=>title.indexOf(a)-title.indexOf(b));
         if(names.length){
@@ -141,17 +296,36 @@ window.CCore = (() => {
           }
         }
       }
-      if(/六神/.test(lines[i])||beast.test(lines[i].trim())){
+      if(/^\s*六神/.test(lines[i])||beast.test(lines[i].trim())||parseRowNoBeast(lines[i])){
         const rows=[];let end=i;
         for(let j=i;j<Math.min(lines.length,i+19);j++){
-          const row=parseRow(lines[j]);if(row){rows.push(row);end=j;}
+          let row=parseRow(lines[j]);
+          if(!row){row=parseRowNoBeast(lines[j]);if(row)row.loose=true;}
+          if(row){rows.push(row);end=j;}
           else if(rows.length&&lines[j].trim()&&!/六神|本.*卦|变.*卦|變.*卦/.test(lines[j]))break;
           if(rows.length===6)break;
         }
-        if(rows.length===6){
+        /* 至少一半行真的带卦画才认成卦表；靠「无六神」放宽路径认出来的，还要求六爻纳甲基本不重复，
+           否则就是多列压平的表被串行拼错了，宁可回落到文字 */
+        const distinct=new Set(rows.map(r=>r.ben)).size;
+        const loose=rows.some(r=>r.loose);
+        if(rows.length===6&&rows.filter(r=>!r.noShape).length>=4&&(!loose||distinct>=5)){
           let title='',meta='';
-          while(plain.length&&(!plain.at(-1).trim()||/宫[：:]|宮[：:]|干支[：:]|旬空/.test(plain.at(-1)))){
-            const prev=plain.pop();if(/宫|宮/.test(prev))title=prev.trim();else if(prev.trim())meta=prev.trim();
+          const chartMetaLine = (s) => {
+            const t = String(s || '').trim();
+            if (!t) return true;
+            /* 章节标题、长散文都不是卦表的标题/meta，不能再被弹走 */
+            if (/^第[〇零一二三四五六七八九十百千\d]+[章回节卷篇]/.test(t)) return false;
+            if (t.length > 40 || /[。！？；]/.test(t)) return false;
+            return /宫[：:]|宮[：:]|干支[：:]|旬空/.test(t);
+          };
+          let popped = 0;
+          while (plain.length && popped < 2 && chartMetaLine(plain.at(-1))) {
+            const prev = plain.pop();
+            if (!prev.trim()) continue;
+            popped++;
+            if (/宫|宮/.test(prev)) title = prev.trim();
+            else if (prev.trim()) meta = prev.trim();
           }
           flush();out.push({chart:{title,meta,rows}});i=end;continue;
         }
@@ -171,6 +345,17 @@ window.CCore = (() => {
     if(wasChart)spread.classList.add('is-chart');
     return {cpl,lines,lineH:lh,contentH,cpp:cpl*lines};
   }
+  /* 表格行判定：OCR 把卦画、卦名、纳甲表按行压平，若被并段逻辑拼成整段就成了一团乱码。
+     只认三种稳妥特征——含卦画/黑块符号、含两个以上连续空格（书里用空格分栏）、纯符号行。 */
+  const TBL_MARK=/[▅■▬]/;
+  function tableLine(line){
+    const s=String(line||'');
+    if(!s)return '';
+    if(TBL_MARK.test(s))return 'tbl';
+    if(/[ \u3000]{2,}/.test(s))return 'line';
+    if(/^[○●×→\s]+$/.test(s))return 'line';
+    return '';
+  }
   function paginate(text,m,isHead,nameMap){
     const pages=[],toc=[],tocSeen=new Set();let cur=[],curIndex=[],heads=[],used=0,cursor=0,start=0,flow=[];
     const flush=()=>{
@@ -181,10 +366,22 @@ window.CCore = (() => {
       cur=[];curIndex=[];heads=[];used=0;start=cursor;flow=[];
     };
     for(const block of blocks(text,nameMap)){
+      if(block.palace){
+        /* 卦宫表：窄窗两列时每个 band 高出一倍，按实际列数估算行数 */
+        const narrow=typeof window!=='undefined'&&window.innerWidth<=900;
+        const needLines=block.palace.title?(narrow?9:5):(narrow?8:4);
+        if(used>0&&used+needLines>m.lines-1)flush();
+        if(!start)start=cursor;
+        flow.push({t:'palace',p:block.palace});
+        used+=needLines;
+        cursor+=block.palace.hexes.reduce((a,h)=>a+h.name.length+40,0);
+        continue;
+      }
       if(block.chart){
         validateChart(block.chart,nameMap);
-        /* 卦表按行高估算：标题+干支+6 行 + 段距 */
-        const needLines=1+(block.chart.meta?1:0)+block.chart.rows.length+1.2;
+        /* 卦表按行高估算：标题+干支+6 行（行高 62px，换算成正文行数）+ 段距 */
+        const rowCost=Math.max(1.4,62/(m.lineH||34));
+        const needLines=1.6+(block.chart.meta?1.2:0)+block.chart.rows.length*rowCost+1.2;
         if(used>0&&used+needLines>m.lines-1)flush();
         if(!start)start=cursor;
         flow.push({t:'chart',c:block.chart});
@@ -195,7 +392,9 @@ window.CCore = (() => {
       const lines=block.text.split('\n').map(s=>s.trim()),indexSlots=new Set();let run=[];
       const finishRun=()=>{if(run.filter(i=>isHead(lines[i])).length>=4)run.forEach(i=>indexSlots.add(i));run=[];};
       lines.forEach((line,i)=>{if(!line)return;if(isHead(line)||/^第[一二三四五六七八九十\d]+[章回节卷篇讲]/.test(line)||/^\d{1,4}$/.test(line))run.push(i);else finishRun();});finishRun();
-      const joined=[];lines.forEach((line,i)=>{const prev=joined.at(-1);if(line&&prev&&prev.text.length>=18&&!/[。！？：；\?]$/.test(prev.text)&&!isHead(prev.text)&&!isHead(line))prev.text+=line;else if(line)joined.push({text:line,index:indexSlots.has(i)})});
+      const joined=[];const titleLike=s=>/(简介|小传|自序|序言|前言|后记|跋)$/.test(String(s||'').trim());lines.forEach((line,i)=>{const prev=joined.at(-1);const kind=tableLine(line);
+        if(line&&prev&&!prev.kind&&!kind&&!titleLike(prev.text)&&prev.text.length>=18&&!/[。！？：；\?]$/.test(prev.text)&&!isHead(prev.text)&&!isHead(line))prev.text+=line;
+        else if(line)joined.push({text:line,index:indexSlots.has(i),kind:kind})});
       for(const token of joined){
         let p2=token.text;const h=isHead(p2);
         if(h){if(m.lines-used<3)flush();if(!token.index){
@@ -205,11 +404,20 @@ window.CCore = (() => {
           }
         }
         heads.push(p2);}
+        /* 表格行整行成段：不按列宽切断（否则分栏会断在半路），只按本页余量决定是否换页。
+           表格字号是 .76em、行距 1.78，一行约占正文 0.85 行，换算过来才不会把页面留白一半。 */
+        if(token.kind&&p2){
+          const need=Math.max(1,Math.ceil(p2.length/m.cpl));
+          if(m.lines-used-0.6<need*0.85)flush();
+          if(!start)start=cursor;
+          cur.push(p2);curIndex.push(token.index);flow.push({t:'text',s:p2,k:token.kind});
+          cursor+=p2.length;used+=need*0.85+0.1;p2='';
+        }
         while(p2.length){
           let available=Math.floor(m.lines-used-.5);if(available<1){flush();available=m.lines;}
           const chunk=p2.slice(0,available*m.cpl);
           if(!start)start=cursor;
-          cur.push(chunk);curIndex.push(token.index);flow.push({t:'text',s:chunk});
+          cur.push(chunk);curIndex.push(token.index);flow.push({t:'text',s:chunk,k:token.kind||''});
           cursor+=chunk.length;used+=Math.ceil(chunk.length/m.cpl)+.55;p2=p2.slice(chunk.length);
           if(p2.length)flush();
         }
@@ -222,7 +430,15 @@ window.CCore = (() => {
     const line=yin=>`<span class="bc-yao${yin?' yin':''}" aria-label="${yin?'阴爻':'阳爻'}"></span>`;
     const data=s=>`<span class="bc-rel">${esc(s.slice(0,2))}</span><span class="bc-najia">${esc(s.slice(2))}</span>`;
     const review=c.issues?.length?`<details class="bc-review"><summary aria-label="查看本段卦例原文">原文</summary><p>${esc(c.issues.join('；'))}</p><pre>${esc([c.title,c.meta,...c.rows.map(r=>r.raw)].filter(Boolean).join('\n'))}</pre></details>`:'';
-    return `<div class="bc-title">${esc(c.title||'')}</div>${c.meta?`<p class="bc-meta">${esc(c.meta)}</p>`:''}<div class="bc-rows">${c.rows.map(r=>`<div class="bc-row"><span>${esc(r.beast)}</span><span class="bc-data">${data(r.ben)}${r.fu?`<small>伏 ${esc(r.fu)}</small>`:''}</span>${line(r.yin)}<span class="bc-mark">${esc(r.mark)}</span><span>${r.moving?'○→':''}</span>${r.bian?line(r.byin):'<span></span>'}<span class="bc-data">${data(r.bian)} <em class="bc-mark">${esc(r.bmark)}</em></span></div>`).join('')}</div>${review}`;
+    return `<div class="bc-title">${esc(c.title||'')}</div>${c.meta?`<p class="bc-meta">${esc(c.meta)}</p>`:''}<div class="bc-rows">${c.rows.map(r=>`<div class="bc-row${r.beast?'':' no-beast'}"><span>${esc(r.beast)}</span><span class="bc-data">${data(r.ben)}${r.fu?`<small>伏 ${esc(r.fu)}</small>`:''}</span>${line(r.yin)}<span class="bc-mark">${esc(r.mark)}</span><span>${r.moving?'○→':''}</span>${r.bian?line(r.byin):'<span></span>'}<span class="bc-data">${data(r.bian)} <em class="bc-mark">${esc(r.bmark)}</em></span></div>`).join('')}</div>${review}`;
+  }
+  function palaceHTML(p){
+    if(!p||!p.hexes||!p.hexes.length)return '';
+    const title=p.title?`<h4 class="bp-title">${esc(p.palace)}宫八卦${p.element?`<small>属${esc(p.element)}</small>`:''}</h4>`:'';
+    const hexes=p.hexes.map(h=>`<div class="bp-hex"><div class="bp-name">${esc(h.name)}</div>`+
+      h.rows.map(r=>`<div class="bp-row"><span class="bp-rel">${esc(r.rel)}</span><span class="bp-yao"><i class="hx-line ${r.yin?'hx-yin':'hx-yang'}" aria-label="${r.yin?'阴爻':'阳爻'}"></i></span><span class="bp-mark">${esc(r.mark||'')}</span></div>`).join('')+
+      `</div>`).join('');
+    return `<section class="book-palace" aria-label="${esc(p.palace)}宫八卦">${title}<div class="bp-grid">${hexes}</div></section>`;
   }
   function chartPage(pages,index,spread){
     spread.dataset.page=String(index);
@@ -250,5 +466,5 @@ window.CCore = (() => {
     if(c.rows.some(r=>r.bian&&r.moving!==(r.yin!==r.byin)))issues.push('动爻标记与本变爻形需核对');
     c.issues=issues;return issues;
   }
-  return {calendar,readout,renderWheel,moveWheel,bindWheel,blocks,parseRow,metrics,paginate,chartPage,nextPage,chartHTML,anchorOf,findAnchorPage,validateChart};
+  return {calendar,readout,renderWheel,moveWheel,bindWheel,blocks,parseRow,metrics,paginate,chartPage,nextPage,chartHTML,palaceHTML,anchorOf,findAnchorPage,validateChart};
 })();

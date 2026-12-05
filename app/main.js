@@ -45,14 +45,16 @@ function backupData() {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const dir = path.join(DATA_DIR, 'backups', stamp);
     fs.mkdirSync(dir, { recursive: true });
+    let bytes = 0;
     for (const f of ['data.json', 'config.json', 'peers.json']) {
       const src = path.join(DATA_DIR, f);
-      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dir, f));
+      if (fs.existsSync(src)) { fs.copyFileSync(src, path.join(dir, f)); bytes += fs.statSync(src).size; }
     }
     const list = fs.readdirSync(path.join(DATA_DIR, 'backups'))
       .filter((x) => fs.statSync(path.join(DATA_DIR, 'backups', x)).isDirectory()).sort();
     while (list.length > 3) fs.rmSync(path.join(DATA_DIR, 'backups', list.shift()), { recursive: true, force: true });
-  } catch (e) { console.error('backup failed', e); }
+    return { ok: true, dir, bytes };
+  } catch (e) { console.error('backup failed', e); return { ok: false, error: String(e.message || e) }; }
 }
 
 function parseVersion(v) { return String(v || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0); }
@@ -95,14 +97,14 @@ async function checkForUpdates({ silent }) {
         detail: '稍后再试，或直接打开发布页查看。', buttons: ['打开发布页', '知道了'], defaultId: 1, cancelId: 1
       }).then((r) => { if (r.response === 0) shell.openExternal('https://github.com/' + REPO + '/releases'); });
     }
-    return;
+    return { ok: false, error: 'network', current };
   }
   writeJsonAtomic(UPDATE_CHECK_KEY, { at: Date.now() });
-  if (!release) { if (!silent) dialog.showMessageBox({ type: 'info', title: '检查更新', message: '还没有发布过版本。' }); return; }
+  if (!release) { if (!silent) dialog.showMessageBox({ type: 'info', title: '检查更新', message: '还没有发布过版本。' }); return { ok: true, hasUpdate: false, version: current, current }; }
   const tag = release.tag_name || release.name || '';
   if (!isNewer(tag, current)) {
     if (!silent) dialog.showMessageBox({ type: 'info', title: '检查更新', message: '已是最新版本 v' + current });
-    return;
+    return { ok: true, hasUpdate: false, version: current, current };
   }
   const asset = (release.assets || []).find((a) => /\.exe$/i.test(a.name));
   dialog.showMessageBox({
@@ -115,15 +117,28 @@ async function checkForUpdates({ silent }) {
     if (asset && r.response === 0) shell.openExternal(asset.browser_download_url);
     else if ((!asset && r.response === 0) || r.response === 2) shell.openExternal(release.html_url);
   });
+  return { ok: true, hasUpdate: true, version: String(tag).replace(/^v/i, ''), current, url: release.html_url };
 }
 
 /* ---------- 资料导入 ---------- */
 function importedStatus() {
   const books = path.join(USER_DATA, 'books.js');
+  let dataBytes = 0, caseCount = 0, noteCount = 0;
+  try {
+    const p = path.join(DATA_DIR, 'data.json');
+    dataBytes = fs.statSync(p).size;
+    const d = JSON.parse(fs.readFileSync(p, 'utf8'));
+    caseCount = (d.cases || []).length;
+    noteCount = (d.notes || []).length;
+  } catch (e) {}
   return {
     imported: fs.existsSync(books),
     booksBytes: fs.existsSync(books) ? fs.statSync(books).size : 0,
-    files: DATA_FILES.filter((f) => fs.existsSync(path.join(USER_DATA, f)))
+    files: DATA_FILES.filter((f) => fs.existsSync(path.join(USER_DATA, f))),
+    dataDir: DATA_DIR,
+    dataBytes,
+    caseCount,
+    noteCount
   };
 }
 
@@ -245,6 +260,8 @@ function createWindow() {
   const win = new BrowserWindow({
     width, height, minWidth: 900, minHeight: 600, center: true,
     backgroundColor: '#F7F4EC', autoHideMenuBar: true, title: '六爻书房',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#ffffff', symbolColor: '#496680', height: 72 },
     icon: path.join(RENDERER, 'brand-icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false }
   });
@@ -263,9 +280,42 @@ function createWindow() {
 }
 
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataDir: DATA_DIR, isDev, imported: importedStatus() }));
+ipcMain.handle('window:theme', (event, theme) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || typeof win.setTitleBarOverlay !== 'function') return false;
+  const dark = theme === 'jade';
+  win.setTitleBarOverlay({
+    color: dark ? '#202e38' : '#ffffff',
+    symbolColor: dark ? '#c4d5dc' : '#496680',
+    height: 72
+  });
+  return true;
+});
 ipcMain.handle('app:checkUpdate', () => checkForUpdates({ silent: false }));
 ipcMain.handle('data:import', (e) => importData(BrowserWindow.fromWebContents(e.sender)));
 ipcMain.handle('data:status', () => importedStatus());
+ipcMain.handle('data:backup', () => backupData());
+ipcMain.handle('data:reveal', async () => {
+  const r = await shell.openPath(DATA_DIR);
+  return { ok: !r, error: r || '' };
+});
+ipcMain.handle('data:restorePick', async () => {
+  const res = await dialog.showOpenDialog({ title: '选择备份的 data.json', properties: ['openFile'], filters: [{ name: 'data.json', extensions: ['json'] }] });
+  if (res.canceled || !res.filePaths[0]) return { ok: false, canceled: true };
+  try {
+    const d = JSON.parse(fs.readFileSync(res.filePaths[0], 'utf8'));
+    return { ok: true, path: res.filePaths[0], cases: (d.cases || []).length, notes: (d.notes || []).length };
+  } catch (e) { return { ok: false, error: '不是有效的 data.json' }; }
+});
+ipcMain.handle('data:restoreApply', async (_e, file) => {
+  try {
+    if (!file || path.basename(file) !== 'data.json') return { ok: false, error: '文件名不是 data.json' };
+    if (!fs.existsSync(file)) return { ok: false, error: '文件不存在' };
+    backupData();
+    fs.copyFileSync(file, path.join(DATA_DIR, 'data.json'));
+    return { ok: true };
+  } catch (e) { return { ok: false, error: String(e.message || e) }; }
+});
 ipcMain.handle('lan:info', () => lanInfo());
 ipcMain.handle('lan:regenPair', () => lanRegenPair());
 ipcMain.handle('lan:pushCases', (_e, list) => { try { lanHandle && lanHandle.setSnapshot(list); } catch (err) {} return true; });

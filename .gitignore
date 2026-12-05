@@ -1,3 +1,6 @@
 app/node_modules/
 app/dist/
 *.log
+
+app/renderer/data/books.js
+app/renderer/_mock_after.html
