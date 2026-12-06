@@ -1,7 +1,7 @@
 /* The active note and its exact cast travel together; snapshots never enter A/B. */
 (() => {
   const key='liuyao-c-cast-drafts-v2',legacyKey='liuyao-c-cast-note';
-  const $=s=>document.querySelector(s),input=$('#cCastNotes');
+  const $=s=>document.querySelector(s),input=$('#cCastNotes'),plateNote=$('#plateNoteDraft');
   const params=new URLSearchParams(location.search);let enabled=!params.has('capture')&&!params.has('demo');
   let store={active:'',drafts:{}},id='',snapshot=null,restoring=false,ready=false,timer=0,queued=false;
   try{const data=JSON.parse(localStorage.getItem(key)||'null');if(data?.drafts)store=data;}catch{}
@@ -22,11 +22,15 @@
   window.CFlushDraft=flush;
   window.CSuspendDraft=()=>{enabled=false;clearTimeout(timer)};
   window.CResumeDraft=()=>{enabled=!params.has('capture')&&!params.has('demo')};
+  function setNote(value){
+    input.value=value;
+    if(plateNote)plateNote.value=value;
+  }
   function loadNote(record){
-    input.value=record?.note||'';input.dataset.castId=id;
+    setNote(record?.note||'');input.dataset.castId=id;
     const q=$('#castQuestion');if(q)q.value=record?.question||'';
     const category=$('#castCategory');if(category)category.value=record?.category||'';
-    document.querySelectorAll('#cSaveGender input').forEach(e=>e.checked=e.value===record?.gender);
+    document.querySelectorAll('#cSaveGender input').forEach(e=>e.checked=e.value===(record?.gender||''));
   }
   function sync(){
     queued=false;if(!ready||restoring||!window.CGetCastSnapshot)return;
@@ -39,11 +43,14 @@
   window.CDraftMatches=()=>{if(!ready)return true;sync();return id===signature(CGetCastSnapshot());};
   window.CClearDraft=()=>{
     clearTimeout(timer);if(id){delete store.drafts[id];if(store.active===id)store.active='';}
-    id='';snapshot=null;input.value='';input.dataset.castId='';
-    document.querySelectorAll('#cSaveGender input').forEach(e=>e.checked=false);persist();
+    id='';snapshot=null;setNote('');input.dataset.castId='';
+    document.querySelectorAll('#cSaveGender input').forEach(e=>e.checked=e.value==='');persist();
   };
-  input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(flush,180)});
-  input.addEventListener('blur',flush);window.addEventListener('pagehide',flush);
+  for(const field of [input,plateNote].filter(Boolean)){
+    field.addEventListener('input',()=>{setNote(field.value);clearTimeout(timer);timer=setTimeout(flush,180)});
+    field.addEventListener('blur',flush);
+  }
+  window.addEventListener('pagehide',flush);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
   for(const s of ['#castQuestion','#castCategory','#cSaveGender'])$(s)?.addEventListener('change',flush);
   new MutationObserver(()=>window.CCastChanged()).observe($('#plateTableRows'),{childList:true});
@@ -59,7 +66,7 @@
     let legacy='';try{legacy=localStorage.getItem(legacyKey)||''}catch{}
     if(enabled&&legacy.trim()&&!input.value.trim()){
       const b=document.createElement('button');b.type='button';b.className='btn c-legacy-note';b.textContent='恢复旧笔记';input.before(b);
-      b.addEventListener('click',()=>{input.value=legacy;flush();try{localStorage.removeItem(legacyKey)}catch{}b.remove()});
+      b.addEventListener('click',()=>{setNote(legacy);flush();try{localStorage.removeItem(legacyKey)}catch{}b.remove()});
     }
   }));
 })();

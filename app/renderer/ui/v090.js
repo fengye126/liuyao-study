@@ -63,9 +63,9 @@
       var target = list.find(function (c) { return c.revisit; }) || list[0] || null;
       var qEl = $('#v090HomeCaseQ'), fEl = $('#v090HomeCaseFlag'), sEl = $('#v090HomeCaseSub');
       if (target) {
-        if (qEl) qEl.textContent = target.q || '未命名卦例';
+        if (qEl) qEl.textContent = (window.CApp.isSampleCase(target) ? '示例 · ' : '') + (target.q || '未命名卦例');
         if (fEl) {
-          fEl.innerHTML = '<i class="seal-dot"></i> ' + (target.revisit ? '待回访' : '已验归档');
+          fEl.innerHTML = '<i class="seal-dot"></i> ' + (esc(window.CApp.caseStatus(target)));
           fEl.classList.toggle('is-done', !target.revisit);
         }
         if (sEl) sEl.textContent = (target.hex || '') + (target.change ? (' 之 ' + target.change) : '') + (target.jingguo ? (' · ' + target.jingguo.slice(0, 18)) : '');
@@ -85,50 +85,108 @@
   };
 
   /* 4. 学习空间一屏书房：左录音速览 + 右三幅讲解图与视频提取码 */
-  function flattenCleanAudios() {
-    var groups = (window.MEDIA && Array.isArray(window.MEDIA.audio)) ? window.MEDIA.audio : [];
-    var out = [];
-    groups.forEach(function (g) {
-      (g.items || []).forEach(function (it, idx) {
-        var raw = String(it.title || it.name || '');
-        var clean = raw.replace(/\.(mp3|m4a|wav|wma)$/i, '').replace(/_rec\b/ig, '').replace(/^\d+[-_.\s]*/, '').trim();
-        var m = raw.match(/第?\s*(\d{1,3})\s*[课讲集]/) || raw.match(/^0*(\d{1,3})[-_.\s]/);
-        var no = m ? Number(m[1]) : (idx + 1);
-        var pureName = clean.replace(/^第?\s*\d+\s*[课讲集][：:·\s-]*/, '').replace(/^\d+(?:\.\d+)?[-_.\s]+/, '');
-        out.push({ group: g.group || g.title || '内部精讲', no: no, label: '第 ' + no + ' 课 · ' + pureName, src: it.path || it.src || '' });
-      });
+  function audioKey(src) {
+    if (!src) return '';
+    try { return decodeURI(new URL(window.CMediaPath(src), location.href).href); }
+    catch (e) { return String(src); }
+  }
+
+  function cleanAudioTitle(raw) {
+    return window.CLessons.audioDisplay(raw);
+  }
+
+  function tracks() {
+    return (window.MEDIA?.audio || []).flatMap(function (g) {
+      return (g.items || []).map(function (item) {
+        var title = String(item.title || item.name || '');
+        var src = item.path || item.src || item.url || '';
+        return { src: src, group: g.group || g.title || '', title: title, info: cleanAudioTitle(title) };
+      }).filter(function (track) { return !!track.src; });
     });
-    return out;
+  }
+
+  function sameTrack(a, b) {
+    return !!a && !!b && audioKey(a) === audioKey(b);
+  }
+
+  function getLastTrack(all, last) {
+    if (!last) return null;
+    if (last.src) return all.find(function (item) { return sameTrack(item.src, last.src); }) || null;
+    var names = all.filter(function (item) { return item.info.display === last.title || item.title === last.title; });
+    return names.length === 1 ? names[0] : null;
+  }
+
+  function formatElapsed(value) {
+    var seconds = Math.max(0, Math.floor(Number(value) || 0));
+    return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  }
+
+  function renderCourseRows(filterKw) {
+    var rowsBox = $('#v090SobRows');
+    if (!rowsBox) return;
+    var all = tracks();
+    var current = getLastTrack(all, readLastAudio());
+    var kw = String(filterKw || '').trim().toLowerCase();
+    var course = /^(?:第\s*)?0*(\d{1,3})(?:\s*课)?$/.exec(kw);
+    var matches = kw ? all.filter(function (item) {
+      return course ? item.info.num === Number(course[1]) : (item.info.display + ' ' + item.title + ' ' + item.group).toLowerCase().includes(kw);
+    }) : all;
+    var index = current && !kw ? all.indexOf(current) : -1;
+    var visible = matches.slice(Math.max(0, index - 1), Math.max(0, index - 1) + 4);
+    var banner = $('#v090SobBanner');
+    var selected = kw ? matches[0] : current;
+    banner.disabled = !matches.length;
+    banner.dataset.studyAudio = selected?.src || '';
+    $('#v090SobBook').textContent = selected ? selected.group : (kw ? '未找到匹配录音' : '打开录音课程');
+    $('#v090SobLesson').textContent = selected?.info.num ? '第 ' + selected.info.num + ' 课' : '';
+    $('#v090SobAction').textContent = selected ? (kw ? '播放首条结果 ›' : '继续播放 ›') : (kw ? '换个关键词试试' : '浏览课程 ›');
+    rowsBox.innerHTML = visible.length ? visible.map(function (track) {
+      var isCurrent = sameTrack(track.src, current?.src);
+      return '<div class="sob-row' + (isCurrent ? ' is-cur' : '') + '">' +
+        '<span class="sob-r-title"><b>' + esc(track.info.display) + '</b><small>' + esc(track.group) + '</small></span>' +
+        '<button type="button" class="sob-r-play" data-study-audio="' + esc(track.src) + '">播放</button>' +
+        '<button type="button" class="sob-r-loc" data-study-audio="' + esc(track.src) + '" data-audio-locate="true">定位</button>' +
+        '</div>';
+    }).join('') : '<p class="c-muted sob-empty">' + (kw ? '没有匹配的课号或标题。' : '本机还没有录音目录。') + '</p>';
+  }
+
+  function findAudioButton(src) {
+    return $$('#paneAudio button[data-audio-src]').find(function (button) {
+      return sameTrack(button.dataset.audioSrc, src);
+    });
+  }
+
+  function openAudio(src, play) {
+    window.CApp.route('study');
+    window.CApp.showMedia('audio');
+    if (!src) return;
+    var button = findAudioButton(src);
+    if (!button) {
+      window.CApp.toast('录音已不在当前目录，请从列表选择');
+      return;
+    }
+    var query = $('#cAudioQuery');
+    if (query?.value) {
+      query.value = '';
+      query.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    var group = button.closest('.v090-topic-group');
+    var panel = group?.querySelector('.v090-topic-rows');
+    if (panel) panel.hidden = false;
+    group?.querySelector('.audio-group-head')?.setAttribute('aria-expanded', 'true');
+    button.scrollIntoView({ block: 'nearest' });
+    button.focus({ preventScroll: true });
+    if (play) {
+      var last = readLastAudio();
+      window.CApp.playAudio(button, {
+        forcePlay: true,
+        resumeAt: sameTrack(last?.src, src) ? last.time : 0
+      });
+    }
   }
 
   function renderStudyOverview(filterKw) {
-    var rowsBox = $('#v090SobRows');
-    var bookEl = $('#v090SobBook');
-    var lesEl = $('#v090SobLesson');
-    var all = flattenCleanAudios();
-    var last = readLastAudio();
-    if (rowsBox && all.length) {
-      var kw = String(filterKw || '').trim().toLowerCase();
-      var matched = kw ? all.filter(function (x) { return (x.label + ' ' + x.no + ' ' + x.group).toLowerCase().indexOf(kw) >= 0; }) : all;
-      var curIdx = 0;
-      if (!kw && last && last.title) {
-        var found = matched.findIndex(function (x) { return last.title.indexOf(String(x.no)) >= 0 || x.label.indexOf(last.title) >= 0; });
-        if (found >= 0) curIdx = found;
-      }
-      var cur = matched[curIdx] || all[0];
-      if (bookEl) bookEl.textContent = cur.group.indexOf('增删') >= 0 ? '《增删卜易》内部讲解' : ('《' + cur.group + '》精讲');
-      if (lesEl) lesEl.textContent = '第 ' + cur.no + ' 课';
-      var start = Math.max(0, curIdx - 1);
-      var slice = matched.slice(start, start + 4);
-      rowsBox.innerHTML = slice.map(function (it) {
-        var isCur = it === cur;
-        return '<div class="sob-row' + (isCur ? ' is-cur' : '') + '" data-sob-src="' + esc(it.src) + '" data-sob-title="' + esc(it.label) + '">' +
-          '<span class="sob-r-title">' + esc(it.label) + '</span>' +
-          (isCur ? '<button type="button" class="sob-r-loc" data-go-audio-all="1">定位当前课</button>' : '<span class="sob-r-play">播放 ›</span>') +
-        '</div>';
-      }).join('');
-    }
-
+    renderCourseRows(filterKw);
     var imgBox = $('#v090SobImgs');
     var lessons = Array.isArray(window.LESSONS) ? window.LESSONS : [];
     if (imgBox && !imgBox.dataset.rendered) {
@@ -153,35 +211,45 @@
   }
   function saveLastAudio(patch) {
     try {
-      var cur = readLastAudio() || {};
-      localStorage.setItem(LAST_AUDIO_KEY, JSON.stringify(Object.assign({}, cur, patch)));
+      localStorage.setItem(LAST_AUDIO_KEY, JSON.stringify(patch));
     } catch (e) {}
   }
 
   function paintAudio() {
-    var d = readLastAudio();
-    var titleEl = $('#homeListenTitle');
-    if (d && d.title && titleEl) {
-      titleEl.textContent = d.title.indexOf('《') >= 0 ? d.title : ('《增删卜易》内部讲解 · ' + d.title);
-    }
-    var np = $('#v090NowPlaying'), audio = $('#mediaAudio');
-    if (np && audio) {
-      var playing = !audio.paused && !audio.ended && !!audio.currentSrc;
-      np.classList.toggle('is-playing', playing);
-    }
+    var last = readLastAudio();
+    var item = getLastTrack(tracks(), last);
+    var title = item?.info.display || last?.title || '';
+    var player = $('#mediaAudio');
+    var playing = !!player && !player.paused && !player.ended;
+    if ($('#homeListenTitle')) $('#homeListenTitle').textContent = title || '浏览录音课程';
+    if ($('#v090NpTitle')) $('#v090NpTitle').textContent = title || '选择录音课程';
+    if ($('#v090NpSub')) $('#v090NpSub').textContent = item ? item.group + ' · ' + formatElapsed(last?.time) : '可按系列、课题或课号查找';
+    $('#v090NowPlaying')?.classList.toggle('is-playing', playing);
+    if ($('#v090NpToggle')) $('#v090NpToggle').textContent = playing ? '暂停' : '播放';
+    $$('#paneAudio [data-audio-src]').forEach(function (button) {
+      button.classList.toggle('is-playing', playing && sameTrack(button.dataset.audioSrc, player.dataset.trackId));
+    });
   }
 
   function bindAudioTrackers() {
-    [$('#mediaAudio'), $('#lessonAudio')].forEach(function (el) {
-      if (!el || el.dataset.v090Bound) return;
-      el.dataset.v090Bound = '1';
-      el.addEventListener('play', function () {
-        var t = (el.id === 'mediaAudio' ? ($('#apTitle') && $('#apTitle').textContent) : ($('#lessonTitle') && $('#lessonTitle').textContent)) || '课程录音';
-        if (t && t.indexOf('点列表播放') < 0) saveLastAudio({ title: t.replace(/\.(mp3|m4a|wav)$/i, ''), time: el.currentTime || 0, duration: el.duration || 0 });
+    [$('#mediaAudio'), $('#lessonAudio')].filter(Boolean).forEach(function (el) {
+      var lastWrite = 0;
+      function track(force) {
+        var src = el.dataset.trackId || el.getAttribute('src');
+        if (!src || (!force && Date.now() - lastWrite < 1200)) return;
+        var prior = readLastAudio();
+        if (!force && el.paused) return;
+        if (el.id === 'lessonAudio' && el.paused && !sameTrack(src, prior?.src)) return;
+        lastWrite = Date.now();
+        var title = (el.id === 'mediaAudio' ? $('#apTitle') : $('#lessonTitle'))?.textContent || '课程录音';
+        saveLastAudio({ src: src, title: title, time: el.ended ? 0 : (el.currentTime || 0), duration: Number.isFinite(el.duration) ? el.duration : 0 });
         paintAudio();
-      });
-      el.addEventListener('pause', paintAudio);
-      el.addEventListener('ended', paintAudio);
+      }
+      el.addEventListener('play', function () { track(true); renderStudyOverview($('#v090StudyAudioQuickQ')?.value); });
+      el.addEventListener('pause', function () { track(true); });
+      el.addEventListener('ended', function () { track(true); });
+      el.addEventListener('seeked', function () { track(true); });
+      el.addEventListener('timeupdate', function () { track(false); });
     });
   }
 
@@ -225,26 +293,42 @@
           return;
         }
       }
+      var settingsJump = e.target.closest('[data-setting-jump]');
+      if (settingsJump) {
+        var heading = document.getElementById(settingsJump.dataset.settingJump);
+        if (heading) {
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+          heading.scrollIntoView({ block: 'start' });
+        }
+        return;
+      }
       if (e.target.closest('#homeListening')) {
-        if (window.CApp && typeof window.CApp.route === 'function') window.CApp.route('study');
+        openAudio(getLastTrack(tracks(), readLastAudio())?.src, true);
         return;
       }
       if (e.target.closest('#v090ScrollToShelf')) {
         $('#v090FullShelfSec') && $('#v090FullShelfSec').scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
-      if (e.target.closest('#v090SobBanner, [data-go-audio-all]')) {
-        $('#mediaTabAudio') && $('#mediaTabAudio').click();
+      var audioAction = e.target.closest('[data-study-audio]');
+      if (audioAction) {
+        openAudio(audioAction.dataset.studyAudio, audioAction.dataset.audioLocate !== 'true');
         return;
       }
-      var sobRow = e.target.closest('.sob-row[data-sob-src]');
-      if (sobRow && !e.target.closest('[data-go-audio-all]')) {
-        $('#mediaTabAudio') && $('#mediaTabAudio').click();
+      if (e.target.closest('#v090NpLocate, #v090NpContinue')) {
+        openAudio(getLastTrack(tracks(), readLastAudio())?.src, !e.target.closest('#v090NpLocate'));
+        return;
+      }
+      if (e.target.closest('#v090NpToggle')) {
+        var player = $('#mediaAudio');
+        if (player && !player.paused) player.pause();
+        else openAudio(getLastTrack(tracks(), readLastAudio())?.src, true);
         return;
       }
       var lesThumb = e.target.closest('[data-open-lesson]');
-      if (lesThumb && window.CApp && typeof window.CApp.lesson === 'function') {
-        window.CApp.lesson(Number(lesThumb.dataset.openLesson) || 1);
+      if (lesThumb && window.CApp && typeof window.CApp.openLesson === 'function') {
+        window.CApp.openLesson(Number(lesThumb.dataset.openLesson) || 1);
         return;
       }
       if (e.target.closest('#v090GoAllImages')) {
@@ -283,13 +367,6 @@
       var star = e.target.closest('#starRows .star-c[data-star-branches]');
       if (star) setBranchHighlight('');
     });
-
-    var draft = $('#plateNoteDraft'), modalNote = $('#cCastNotes');
-    if (draft && modalNote && !draft.dataset.v090Bound) {
-      draft.dataset.v090Bound = '1';
-      draft.addEventListener('input', function () { modalNote.value = draft.value; });
-      modalNote.addEventListener('input', function () { draft.value = modalNote.value; });
-    }
 
     document.addEventListener('click', function (e) {
       var row = e.target.closest('.plate6-row');
@@ -341,7 +418,7 @@
     });
     setInterval(refreshHome, 60000);
 
-    window.V090 = { refreshHome: refreshHome, paintAudio: paintAudio, renderStudyOverview: renderStudyOverview };
+    window.V090 = { refreshHome: refreshHome, syncNowPlaying: paintAudio, renderStudyOverview: renderStudyOverview };
     document.documentElement.dataset.cProductReady = 'true';
     document.documentElement.dataset.v090Ready = 'true';
   }

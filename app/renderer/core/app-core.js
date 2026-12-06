@@ -1182,7 +1182,7 @@
     if (meta) meta.textContent = t.kind === 'demo' ? '公版引文演示' : (t.kind === 'book' ? '书架书籍' : '笔记');
     if (pct) pct.textContent = Math.round(p) + '%';
     var key=readingKeyOf(t),raw=(key==='demo'?state.reading.demo:state.reading.items[key])||{};
-    window.CHomeReadingExtra && window.CHomeReadingExtra(p,raw.chapter||'');
+    window.CHomeReadingExtra && window.CHomeReadingExtra({ title: t.name, chapter: raw.chapter || '' }, p);
   }
   function renderHome() {
     if (!state.wheel.built) {
@@ -1399,7 +1399,7 @@
       showcase.innerHTML = featured.slice(0, 6).map(function (x, idx) {
         var b = x.b;
         var pct = Math.round(x.pct || 0);
-        var pctText = pct > 0 ? ('续读 ' + pct + '%') : (idx === 0 ? '续读 10%' : '');
+        var pctText = pct > 0 ? ('续读 ' + pct + '%') : '';
         var spineTitle = String(b.cover || b.title || '').replace(/^\d+[-·.\s_]+/, '').replace(/[（(][^）)]*[）)]/g, '').replace(/^[\u4e00-\u9fa5]{2,4}[-·]/, '').trim();
         if (spineTitle.length > 5) spineTitle = spineTitle.slice(0, 5);
         var tone = tones[idx % tones.length];
@@ -1541,7 +1541,7 @@
         '</div>';
     }).join('');
     var ap = $('#apTitle');
-    if (ap) ap.textContent = '点列表播放 · 共 ' + total + ' 条';
+    if (ap && !$('#mediaAudio').getAttribute('src')) ap.textContent = '点列表播放 · 共 ' + total + ' 条';
     if(window.CLessons)CLessons.decorateAudio();
   }
   function renderImages() {
@@ -3897,9 +3897,6 @@
       if (xEl) xEl.textContent = built.ctx.xunkong;
       var xunBox = $('#plateXunHighlight');
       if (xunBox) xunBox.innerHTML = '<span class="pc-k">旬空</span><b class="pc-v">' + esc(String(built.ctx.xunkong || '—').split('').join(' ')) + '</b>';
-      var draftEl = $('#plateNoteDraft');
-      var modalNoteEl = $('#cCastNotes');
-      if (draftEl && modalNoteEl && !draftEl.value && modalNoteEl.value) draftEl.value = modalNoteEl.value;
       var summaryEl = $('#plateSummaryTag');
       if (summaryEl) summaryEl.textContent = built.moveText + ' · ' + built.shiText + ' · ' + built.palace;
       /* 卦名列：X宫：卦名 + 六冲/游魂/归魂 */
@@ -4059,6 +4056,7 @@
     if (!state.cast.built) { toast('请先确定起卦生成盘面'); return; }
     var v = validateManual();
     if (!v.ok) { toast('手动月建/日辰不合法，请先修正：' + (v.month || v.day)); return; }
+    if (window.CDraftMatches) window.CDraftMatches();
     state.saveModalOpen = true;
     var box = $('#saveModal');
     if (!box) return;
@@ -4071,9 +4069,6 @@
     if (snap) snap.textContent = '盘面：' + state.cast.built.hexName + (state.cast.built.changeName ? ' 之 ' + state.cast.built.changeName : '（静卦）') +
       ' · 起卦时间 ' + nowDateTime(state.cast.built.when);
     var q = $('#castQuestion');
-    var draftNote = $('#plateNoteDraft');
-    var modalNote = $('#cCastNotes');
-    if (draftNote && modalNote && draftNote.value.trim()) modalNote.value = draftNote.value.trim();
     if (q) {
       var cat = $('#castCategory');
       if (cat) cat.value = '其他' === cat.value ? '其他' : cat.value;
@@ -4179,6 +4174,7 @@
     renderCastStage(animatePos);
     renderPlate(animatePos);
     updateSaveStrip();
+    if (window.CCastChanged) window.CCastChanged();
   }
 
   function clearCastTimer() {
@@ -4340,6 +4336,7 @@
 
   function resetCast(showToast) {
     var c = state.cast;
+    if (window.CFlushDraft) window.CFlushDraft();
     clearCastTimer();
     c.manualDate = false;
     c.yongShen = null;
@@ -4364,9 +4361,6 @@
     var hint = $('#saveHint');
     if (hint) { hint.classList.remove('is-error'); hint.removeAttribute('role'); hint.textContent = '填写占问事由后可存入卦例。'; }
     var q = $('#castQuestion');
-    var draftNote = $('#plateNoteDraft');
-    var modalNote = $('#cCastNotes');
-    if (draftNote && modalNote && draftNote.value.trim()) modalNote.value = draftNote.value.trim();
     if (q) { q.classList.remove('is-invalid'); q.removeAttribute('aria-invalid'); q.value = ''; }
     var strip = $('#saveStrip');
     if (strip) strip.hidden = true;
@@ -4374,8 +4368,6 @@
     if (plate) plate.hidden = true;
     clearPlateStale();
     document.documentElement.classList.remove('plate-is-full');
-    var draftNote = $('#plateNoteDraft');
-    if (draftNote) draftNote.value = '';
     updateCastTimeUI({ setValue: true });
     renderCastUI();
     if (showToast !== false) toast('已重来 · 重新起卦 · 六爻落定后确定起卦');
@@ -4721,10 +4713,9 @@
     }
     rememberCat(cat);
     var gender = document.querySelector('#cSaveGender input:checked');
-    if (!gender) { $('#saveHint').textContent = '请选择男测或女测'; return; }
     if(window.CDraftMatches && !window.CDraftMatches()) { $('#saveHint').textContent='盘面已经改变，请确认当前笔记后再存入'; return; }
     var caseObj = buildCaseFromBuilt(state.cast.built, q, cat);
-    caseObj.gender = gender.value;
+    caseObj.gender = gender ? gender.value : '';
     caseObj.note = ($('#cCastNotes') && $('#cCastNotes').value) || '';
     caseObj.jingguo = caseObj.note || caseObj.jingguo;
     if(!addCase(caseObj))return;
@@ -4743,6 +4734,7 @@
     renderHomePanels();
     renderCaseList();
     closeSaveModal(true);
+    if (window.CClearDraft) window.CClearDraft();
     toast('已存入卦例 · 只记录要素');
     var scBtn = $('#saveCase');
     if (scBtn) setTimeout(function () { scBtn.focus({ preventScroll: true }); }, 60);
@@ -4847,6 +4839,7 @@
   };
   window.CApp = {
     toast:toast,cases:allCases,lessons:lessonsData,openLesson:openLesson,openReader:openReader,turn:turnPage,
+    route:navigate,showMedia:switchMediaTab,playAudio:playSharedAudio,caseStatus:caseStatus,isSampleCase:isSampleCase,
     jumpToPage:function(i){if(Number.isFinite(i)&&i>=0&&i<R5.pages.length)jumpToPage(i);},
     findPageByText:function(q){var s=String(q||'').trim();if(s.length<2)return -1;for(var i=0;i<R5.pages.length;i++){var p=R5.pages[i]||{};var t=(p.paras||[]).join('')+' '+((p.flow||[]).map(function(f){return f.t==='chart'?((f.c&&f.c.title||'')+' '+(f.c&&f.c.meta||'')):'';}).join(''));if(t.indexOf(s)>=0)return i;}return -1;},
     flush:function(){localStorage.setItem(STORAGE_KEY,JSON.stringify(persistPayload()));window.CSaveCasesNow(state.cases);},
@@ -5005,7 +4998,7 @@
       state.cases = list.concat(migrated.filter(function (c) { return !ids[c.id]; }));
     } else {
       state.cases = BASE_CASES.map(function (c) {
-        return enrichCase(Object.assign({}, c, oldEdits[c.id] || {}));
+        return enrichCase(Object.assign({}, c, oldEdits[c.id] || {}, { isSample: true }));
       }).concat(migrated);
     }
     state.casesLoaded = true;
@@ -5242,9 +5235,6 @@
     navigate('cast');
     setTimeout(function () {
       var q = $('#castQuestion');
-    var draftNote = $('#plateNoteDraft');
-    var modalNote = $('#cCastNotes');
-    if (draftNote && modalNote && draftNote.value.trim()) modalNote.value = draftNote.value.trim();
       if (q) { q.value = c.q || ''; q.dispatchEvent(new Event('input', { bubbles: true })); }
       var cat = $('#castCategory');
       if (cat && c.cat) cat.value = c.cat;
@@ -5273,10 +5263,10 @@
         '<div class="case-group-head"><span>' + key + '</span><span class="num">' + list.length + '</span></div>' +
         list.map(function (c, ci) {
           var isCur = state.caseOpenId === c.id;
-          var badgeText = c.outcomeStatus === 'unverifiable' ? '无法核实' : (!c.revisit ? '已验' : (c.followUpAt ? '回访 ' + c.followUpAt.slice(5) : '待回访'));
+          var badgeText = caseStatus(c);
           return '<button class="case-card reveal' + (isCur ? ' is-selected' : '') + '" data-case="' + esc(c.id) + '" aria-current="' + (isCur ? 'true' : 'false') + '" style="--ri:' + (ci % 3) + '">' +
             '<span class="case-card-date"><span class="d num">' + shortDate(c.date) + '</span><span class="w">' + weekdayCN(c.date) + '</span></span>' +
-            '<span class="case-card-main"><span class="case-card-q">' + (c.fav ? '<i class="case-fav-dot" title="已收藏">藏</i>' : '') + esc(c.q) + '</span><span class="case-card-hex">' +
+            '<span class="case-card-main"><span class="case-card-q">' + (c.fav ? '<i class="case-fav-dot" title="已收藏">藏</i>' : '') + (isSampleCase(c) ? '<small class="case-sample">示例</small>' : '') + esc(c.q) + '</span><span class="case-card-hex">' +
               esc(c.hex) + (c.change ? ' 之 ' + esc(c.change) : '') + ' · ' + esc(c.moveText || '静卦') +
               (c.isNew ? ' · 新存入' : '') + '</span></span>' +
             miniHexHTML(c.primary, c.movePos) +
@@ -5423,13 +5413,13 @@
       '<span>日辰 <b>' + esc(dp || '—') + '</b></span>' +
       '<span>旬空 <b>' + esc(xk || '—') + '</b></span></div>' +
       (stars && stars.length ? '<div class="ph6-stars mp-stars"><span class="ph6-stars-k">神煞</span><span class="ph6-stars-v">' + starRowsHTML(stars) + '</span></div>' : '') +
-      '<div class="plate6 mini" role="table" aria-label="本卦与变卦六爻">' +
+      '<div class="plate6-scroll" tabindex="0" aria-label="六爻卦盘滚动区"><div class="plate6 mini" role="table" aria-label="本卦与变卦六爻">' +
       '<div class="plate6-head" role="row"><span class="p6-pos-h" role="columnheader">爻位</span><span class="p6-beast" role="columnheader">六神</span>' +
       '<span class="p6-col" role="columnheader"><b>' + hexHeadLabel(benPalaceCn, caseObj.hex, benFlags) + '</b></span>' +
       '<span class="p6-beast p6-movecol" role="columnheader" aria-label="动爻">动</span>' +
       '<span class="p6-col" role="columnheader"><b>' + bianHead + '</b></span></div>' +
       '<div class="plate6-rows" role="rowgroup">' + rowsH + '</div>' +
-      '</div>' +
+      '</div></div>' +
       '<div class="reader-annot-note" style="margin-top:10px">只呈现要素，不作吉凶结论</div>' +
       '</aside>';
   }
@@ -5463,7 +5453,7 @@
       '<header class="detail-head">' +
         '<div class="detail-head-row">' +
           '<div>' +
-            '<span class="detail-cat">' + esc(caseObj.cat) + ' · ' + esc(caseObj.date) + (caseObj.revisit ? ' · 待回访' : ' · 已验归档') + '</span>' +
+            '<span class="detail-cat">' + esc(caseObj.cat) + ' · ' + esc(caseObj.date) + (' · ' + esc(caseStatus(caseObj))) + '</span>' +
             '<h1 class="detail-title" tabindex="-1">' + esc(caseObj.q) + '</h1>' +
           '</div>' +
           '<button class="btn btn-sm" data-edit-result>' + (hasResult ? '补充反馈' : '补记结果') + '</button>' +
@@ -5499,13 +5489,13 @@
             '<div class="tl-item ' + (caseObj.revisit ? 'is-now' : 'is-done') + '"><span class="tl-dot" aria-hidden="true"></span>' +
               '<div class="tl-k">回访</div>' +
               '<div class="tl-v' + (caseObj.revisit ? '' : ' is-empty') + '">' +
-                (caseObj.revisit ? '待回访 · 可随时补记应验反馈' : '已验归档') + '</div></div>' +
+                (caseObj.revisit ? '待回访 · 可随时补记反馈' : esc(caseStatus(caseObj))) + '</div></div>' +
           '</div>' +
         '</div>' +
       '</div>' +
       '<div class="detail-actions">' +
         '<button class="btn btn-seal-close' + (!caseObj.revisit ? ' is-verified' : '') + '" data-case-stamp-close data-id="' + esc(caseObj.id) + '" aria-pressed="' + (!caseObj.revisit ? 'true' : 'false') + '">' +
-          '<span class="seal-mini">已验</span><span>' + (caseObj.revisit ? '落印结案' : '已落印结案（点此重开回访）') + '</span>' +
+          '<span class="seal-mini" aria-hidden="true">记</span><span>' + (caseObj.revisit ? '补记反馈并结案' : '重新开启回访') + '</span>' +
         '</button>' +
         '<button class="btn btn-ghost btn-sm" data-toggle-revisit data-id="' + esc(caseObj.id) + '" hidden>' +
           (caseObj.revisit ? '标记为已回访' : '重新标记待回访') + '</button>' +
@@ -5527,9 +5517,26 @@
 
   function saveCaseResult(id) { CCases.saveFeedback(id); }
 
+  function isSampleCase(c) {
+    return c.isSample || BASE_CASES.some(function (example) { return c.id === example.id && c.q === example.q; });
+  }
+  function caseStatus(c) {
+    if (c.revisit) return c.followUpAt ? '回访 ' + c.followUpAt.slice(5) : '待回访';
+    if (c.outcomeStatus === 'unverifiable') return '无法核实';
+    return hasCaseFeedback(c) ? '已反馈' : '已归档';
+  }
+  function hasCaseFeedback(c) {
+    return Boolean(String(c.result || '').trim() || (Array.isArray(c.resultHistory) && c.resultHistory.some(function (f) { return String(f.text || '').trim(); })));
+  }
   function toggleCaseRevisit(id) {
-    var c=allCases().find(function(c){return c.id===id;});if(!c)return;
-    if(CApp.updateCase(Object.assign({},c,{revisit:!c.revisit,outcomeStatus:c.revisit?'observed':'pending'})))toast(c.revisit?'已结束回访':'已重新标记回访');
+    var c=allCases().find(function(c){return c.id===id;});
+    if (!c) return;
+    if (c.revisit) {
+      CCases.openEditor();
+      toast('请补记反馈并选择回访状态');
+      return;
+    }
+    if (CApp.updateCase(Object.assign({},c,{revisit:true,outcomeStatus:'pending'}))) toast('已重新标记待回访');
   }
 
   function deleteCase(id) {
@@ -5576,8 +5583,8 @@
     var done = function () {
       btn.disabled = false;
       btn.textContent = original;
-      if (status) status.textContent = '当前版本 v0.9.0 · 今天 ' + hhmm() + ' 检查';
-      toast('当前版本 v0.9.0');
+      if (status) status.textContent = '当前版本 v0.9.1 · 今天 ' + hhmm() + ' 检查';
+      toast('当前版本 v0.9.1');
     };
     if (still()) done();
     else setTimeout(done, 900);
@@ -5593,23 +5600,31 @@
   }
 
   /* v6：全站共享单 audio（录音列表与课卡共用） + 男测/女测 */
-  function playSharedAudio(item) {
+  function playSharedAudio(item, options) {
     var src = item.dataset.audioSrc;
     var title = item.dataset.audioTitle || '';
-    if (!src) return;
     var player = $('#mediaAudio');
-    if (!player) return;
+    if (!src || !player) return;
     var resolved = mediaPath(src);
-    if (player.getAttribute('src') === resolved && !player.paused) {
+    var sameSource = player.getAttribute('src') === resolved;
+    if (sameSource && !player.paused && !options?.forcePlay) {
       player.pause();
-      $$('[data-audio-src]').forEach(function (b) { b.classList.remove('is-playing'); });
       return;
     }
-    player.src = resolved;
-    player.play().catch(function () { /* 本机文件可能被浏览器策略拦截播放，控件仍可见 */ });
-    $$('[data-audio-src]').forEach(function (b) { b.classList.toggle('is-playing', b === item); });
+
     var ap = $('#apTitle');
     if (ap) ap.textContent = title;
+    if (!sameSource) {
+      player.dataset.trackId = src;
+      player.src = resolved;
+      var position = Number(options?.resumeAt);
+      if (position > 0) player.addEventListener('loadedmetadata', function () {
+        if (player.getAttribute('src') === resolved && Number.isFinite(player.duration)) {
+          player.currentTime = Math.min(position, Math.max(0, player.duration - 1));
+        }
+      }, { once: true });
+    }
+    player.play().catch(function () { toast('录音暂时无法播放，请检查本机媒体目录'); });
   }
   function toggleGender(g) {
     state.cast.gender = (state.cast.gender === g) ? '' : g;
@@ -5751,17 +5766,7 @@
       return;
     }
     if ((el = t.closest('[data-case-stamp-close]'))) {
-      var sc = allCases().find(function (c) { return c.id === el.dataset.id; });
-      if (sc) {
-        var nextRevisit = !sc.revisit;
-        if (CApp.updateCase(Object.assign({}, sc, { revisit: nextRevisit, outcomeStatus: nextRevisit ? 'pending' : 'observed' }))) {
-          var stBtn = $('#caseDetail [data-case-stamp-close]');
-          if (stBtn && !nextRevisit && !still()) {
-            stBtn.classList.remove('is-stamping'); void stBtn.offsetWidth; stBtn.classList.add('is-stamping');
-          }
-          toast(!nextRevisit ? '已落「已验」批注印结案' : '已重新开启回访状态');
-        }
-      }
+      toggleCaseRevisit(el.dataset.id);
       return;
     }
     if (t.closest('#plateReturnCast')) {

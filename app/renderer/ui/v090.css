@@ -949,3 +949,58 @@ html[data-theme="rain"] .bento-listen {
   display: inline-flex !important; flex-direction: row !important; flex-wrap: wrap !important; gap: 6px !important; align-items: center;
 }
 .case-detail .star-c { padding: 2px 7px; font-size: 12px; background: var(--surface-2); border-radius: 4px; gap: 5px; }
+/* Shared desktop and mobile navigation use separate, non-overlapping breakpoints. */
+html.ui-v090 .shell { margin-left: 62px; width: calc(100% - 62px); }
+html.ui-v090 .rail { display: flex; }
+html.ui-v090 .tabbar, html.ui-v090 .ui-top-nav { display: none; }
+html.ui-v090 .ui-brand, html.ui-v090 .palette-btn { flex-shrink: 0; white-space: nowrap; }
+html.ui-v090 .topbar-motto-wrap { overflow: hidden; }
+.sob-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+.sob-r-title b, .sob-r-title small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.sob-r-title small { font-size: 12px; color: var(--ink-2); }
+.sob-r-play { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--surface-2); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.sob-empty { margin: 12px; }
+.case-sample { font-size: 11px; margin-right: 6px; padding: 2px 4px; background: var(--surface-2); color: var(--ink-2); }
+.settings-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.settings-shortcuts button { min-height: 34px; }
+#view-settings [tabindex="-1"] { scroll-margin-top: 72px; }
+.plate-table-scroll { max-width: 100%; overflow-x: auto; }
+
+@media (max-width: 980px) {
+  #plate .plate-main-sheet { padding: 14px 16px; }
+  #plate .plate-top-bar { margin-bottom: 8px; }
+  #plate .ph6-pillars-card { gap: 5px; margin-bottom: 7px; }
+  #plate .pillar-card, #plate .xun-highlight { height: 38px; }
+  #plate .plate-hex-pair { padding-top: 3px; padding-bottom: 6px; }
+  #plate .plate6-row { padding-top: 5px; padding-bottom: 5px; min-height: 37px; }
+}
+
+@media (max-width: 720px) {
+  html.ui-v090 .rail { display: none; }
+  html.ui-v090 .shell { margin-left: 0; width: 100%; }
+  html.ui-v090 .tabbar { display: grid; }
+  html.ui-v090 .main { padding: 8px 14px calc(80px + env(safe-area-inset-bottom)); }
+  html.ui-v090 .topbar { gap: 8px; padding-inline: 14px; }
+  html.ui-v090 .topbar-sep, html.ui-v090 .topbar-motto-wrap, html.ui-v090 .palette-btn kbd { display: none; }
+  .home-body { min-height: auto; }
+  .home-bento-grid { gap: 12px; }
+  .bento-cast { min-height: 210px; gap: 10px; padding: 19px 16px; }
+  .bento-cast-copy { flex: 1 1 auto; min-width: 0; gap: 8px; }
+  .bento-title-lg { font-size: clamp(23px, 6vw, 30px); white-space: nowrap; }
+  .bento-sub { font-size: 12px; }
+  .bento-coin-stage { flex: 0 0 clamp(84px, 26vw, 155px); width: auto; height: clamp(94px, 31vw, 154px); margin: 0; }
+  .bento-cast-actions { margin-top: 4px; }
+  #homeCastCta { min-height: 36px; padding-inline: 9px; white-space: nowrap; }
+  .bento-revisit { min-height: 176px; padding: 16px 18px; }
+  .plate-layout, .case-archive-shell { grid-template-columns: minmax(0, 1fr); }
+  .plate-table-scroll .plate6 { min-width: 570px; }
+  #plate .ph6-pillars-card { grid-template-columns: minmax(0, 1fr); }
+  #plate .pillar-card, #plate .xun-highlight { padding: 0 4px; gap: 4px; }
+  #plate .pillar-card .pc-v { font-size: 16px; }
+  #plate .plate-hex-pair { padding-left: 0; }
+  #plate .php-item { flex-wrap: wrap; gap: 4px; }
+  #plate .plate-top-bar { flex-wrap: wrap; }
+  .case-detail .mini-plate { min-width: 0; align-self: stretch; }
+  .case-detail .plate6 { min-width: 545px; }
+  .case-detail .plate6-scroll { max-width: 100%; overflow-x: auto; }
+}

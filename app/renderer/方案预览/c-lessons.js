@@ -216,7 +216,7 @@ window.CLessons = (() => {
   }
   /* ---- v0.9.0：按真实六爻课题语义聚类的录音书库（彻底替代机械每十课分组） ---- */
   function cleanAudioTitle(raw){
-    let t=String(raw||'').replace(/_rec$/i,'').trim();
+    let t=String(raw||'').trim().replace(/\.(?:mp3|m4a|wav|wma|flac|ogg)$/i,'').replace(/_rec$/i,'');
     const m=/^0*(\d{1,3})_(?:\d+\.\d+-)?(.+)$/.exec(t);
     if(m)return {num:Number(m[1]),name:m[2].trim(),display:`第 ${Number(m[1])} 课 · ${m[2].trim()}`};
     const m2=/^《增删卜易》内部讲解第(\d+)课$/.exec(t);
@@ -224,17 +224,17 @@ window.CLessons = (() => {
     return {num:0,name:t,display:t};
   }
   function classifyTopic(groupName,title){
-    if(/^_/.test(groupName))return '八、待整理归档录音（辅助保留）';
-    if(/增删/.test(groupName))return '七、《增删卜易》系统逐课精讲';
-    if(/讲课|卦辞/.test(groupName))return '八、专论讲课与卦辞解析';
+    if(/^_/.test(groupName))return '十、待整理归档录音（辅助保留）';
+    if(/增删/.test(groupName))return '八、《增删卜易》系统逐课精讲';
+    if(/讲课|卦辞/.test(groupName))return '九、专论讲课与卦辞解析';
     const t=String(title||'');
     if(/财|买卖|贸易|铺|店|回款|借|讨|合伙|股|彩|彩票|股票|生意|利|经营|价|货/.test(t))return '二、占财运买卖与经营求财';
     if(/病|医|药|疮|疼|痛|孕|产|生死|寿|愈|癌|伤|腿|腰/.test(t))return '三、占疾病医药与生命健康';
-    if(/官|讼|狱|罪|抓|打|害|斗|官非|贼|盗|防害|告|拘|判|灾|祸|险/.test(t))return '五、占官讼是非与趋吉避凶';
+    if(/官|讼|狱|罪|抓|打|害|斗|官非|贼|盗|防害|告|拘|判|灾|祸|险/.test(t))return '六、占官讼是非与趋吉避凶';
     if(/考|试|学|名次|工作|官职|升|调|任|招|录|面试|仕/.test(t))return '四、占功名考试与仕途工作';
-    if(/婚|妻|夫|嫁|娶|恋|感情|家宅|宅|坟|墓|风水|迁|买房|租/.test(t))return '四、占婚姻感情与家宅风水';
+    if(/婚|妻|夫|嫁|娶|恋|感情|家宅|宅|坟|墓|风水|迁|买房|租/.test(t))return '五、占婚姻感情与家宅风水';
     if(/总论|基础|意念|杂谈|入门|理论|理法|象法|六神|神煞|用神|取用/.test(t))return '一、总论心法与取用基础';
-    return '六、占出行行人失物与杂占精讲';
+    return '七、占出行行人失物与杂占精讲';
   }
   function decorateAudio(){
     const list=document.querySelector('#audioList');if(!list)return;
@@ -254,12 +254,12 @@ window.CLessons = (() => {
       '二、占财运买卖与经营求财',
       '三、占疾病医药与生命健康',
       '四、占功名考试与仕途工作',
-      '四、占婚姻感情与家宅风水',
-      '五、占官讼是非与趋吉避凶',
-      '六、占出行行人失物与杂占精讲',
-      '七、《增删卜易》系统逐课精讲',
-      '八、专论讲课与卦辞解析',
-      '八、待整理归档录音（辅助保留）'
+      '五、占婚姻感情与家宅风水',
+      '六、占官讼是非与趋吉避凶',
+      '七、占出行行人失物与杂占精讲',
+      '八、《增删卜易》系统逐课精讲',
+      '九、专论讲课与卦辞解析',
+      '十、待整理归档录音（辅助保留）'
     ];
     for(const item of rawItems){
       const clean=cleanAudioTitle(item.rawTitle);
@@ -341,8 +341,7 @@ window.CLessons = (() => {
           const hay=row.dataset.searchHay||'';
           const btn=row.querySelector('.audio-item');
           const n=btn?.dataset.lessonN?Number(btn.dataset.lessonN):0;
-          let match=!q||hay.includes(q);
-          if(!match&&numMatch&&n===Number(numMatch[1]))match=true;
+          const match = numMatch ? n === Number(numMatch[1]) : !q || hay.includes(q);
           row.hidden=!match;
           if(match)found++;
         }
@@ -426,5 +425,5 @@ window.CLessons = (() => {
     else{const b=e.target.closest('[data-c-audio-bookmark]');if(b){const found=(record().bookmarks||[]).find(x=>x.id===b.dataset.cAudioBookmark);if(found)audio.currentTime=found.time;}}});
   }
   document.addEventListener('click',e=>{const b=e.target.closest('[data-c-lesson-seek]');if(b){const a=document.querySelector('#lessonAudio');if(a&&Number.isFinite(a.duration))a.currentTime=Math.min(Number(b.dataset.cLessonSeek),a.duration-1)}});
-  return {init,render,beforeRender,decorateAudio,tidy,paragraphs};
+  return {init,render,beforeRender,decorateAudio,tidy,paragraphs,audioDisplay:cleanAudioTitle};
 })();

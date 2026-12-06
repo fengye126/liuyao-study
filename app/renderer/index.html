@@ -296,7 +296,7 @@
               </div>
               <button type="button" class="sob-np-bar" id="v090SobBanner">
                 <strong class="sob-np-book" id="v090SobBook">《增删卜易》内部讲解</strong>
-                <span class="sob-np-right"><b id="v090SobLesson">第 66 课</b> <span>继续播放 ›</span></span>
+                <span class="sob-np-right"><b id="v090SobLesson">第 66 课</b> <span id="v090SobAction">浏览课程 ›</span></span>
               </button>
               <div class="sob-audio-rows" id="v090SobRows"></div>
             </section>
@@ -312,12 +312,12 @@
 
               <section class="sob-card sob-vid-card" aria-label="视频课程">
                 <div class="sob-mini-head">
-                  <h3><svg aria-hidden="true"><use href="#i-video"/></svg>视频课程 · <span>全套网盘资料</span></h3>
+                  <h3><svg aria-hidden="true"><use href="#i-video"/></svg>视频课程 · <span>本机播放</span></h3>
                 </div>
                 <p class="sob-vid-code">提取码：<b class="num" id="v090SobVidCode">6mnh</b></p>
                 <div class="sob-vid-actions">
                   <button type="button" class="btn-ink-solid btn-sm" data-copy-code="6mnh">一键复制提取码</button>
-                  <button type="button" class="btn btn-sm" id="v090OpenVideoExt">↗ 打开视频外链</button>
+                  <button type="button" class="btn btn-sm" id="v090OpenVideoExt">打开本地视频</button>
                 </div>
               </section>
             </div>
@@ -583,7 +583,7 @@
               <p class="mode-note">逐爻录入：每爻选老阴（6）/ 少阴（8）/ 少阳（7）/ 老阳（9）；默认填好「水火既济」一例。</p>
               <div class="manual-list" id="manualList"></div>
               <div class="toss-actions">
-                <button class="btn btn-primary" id="manualBuild">按录入生成盘面</button>
+                <button class="btn btn-primary" id="manualBuild">检查六爻</button>
                 <button class="btn btn-ghost" id="manualReset">恢复默认</button>
               </div>
             </div>
@@ -592,7 +592,7 @@
               <p class="mode-note">直接选卦：从六十四卦中选本卦，再点动爻（可多选、可全静），按当前时间装卦。</p>
               <div class="pick-grid" id="pickGrid" role="group" aria-label="六十四卦"></div>
               <div class="pick-moves" id="pickMoves" role="group" aria-label="动爻"></div>
-              <div class="toss-actions"><button class="btn btn-primary" id="pickBuild">生成盘面</button></div>
+              <div class="toss-actions"><button class="btn btn-primary" id="pickBuild">检查所选卦与动爻</button></div>
             </div>
 
             <div class="cast-time" id="castTime">
@@ -667,7 +667,7 @@
                     </div>
                   </header>
 
-                  <div class="plate6" role="table" aria-label="本卦与变卦六爻" id="plateTable">
+                  <div class="plate-table-scroll" tabindex="0" aria-label="本卦与变卦六爻，可横向滚动"><div class="plate6" role="table" aria-label="本卦与变卦六爻" id="plateTable">
                     <div class="plate6-head" role="row">
                       <span class="p6-pos" role="columnheader">爻位</span>
                       <span class="p6-beast" role="columnheader">六神</span>
@@ -676,7 +676,7 @@
                       <span class="p6-col p6-head-split is-bian" role="columnheader"><span>变卦爻</span><span>变卦纳甲</span></span>
                     </div>
                     <div class="plate6-rows" id="plateTableRows" role="rowgroup"></div>
-                  </div>
+                  </div></div>
                   <p class="plate-note" id="plateNote">尚未起卦</p>
                 </div>
 
@@ -741,8 +741,15 @@
             <h1>设置</h1>
             <p class="sub">主题、背景、字体、数据备份与资料</p>
           </div>
-          <div class="view-head-side">本机存储<br>App <span class="num">v0.9.0</span></div>
+          <div class="view-head-side">本机存储<br>App <span class="num">v0.9.1</span></div>
         </div>
+        <nav class="settings-shortcuts" aria-label="设置页定位">
+          <button type="button" class="btn btn-sm" data-setting-jump="setThemeTitle">主题</button>
+          <button type="button" class="btn btn-sm" data-setting-jump="setFontTitle">字体</button>
+          <button type="button" class="btn btn-sm" data-setting-jump="setBgTitle">背景</button>
+          <button type="button" class="btn btn-sm" data-setting-jump="setSyncTitle">备份</button>
+          <button type="button" class="btn btn-sm" data-setting-jump="setUpdateTitle">版本与资料</button>
+        </nav>
         <div class="settings-grid">
           <div class="set-col">
             <section class="panel set-block" aria-labelledby="setThemeTitle">
@@ -879,13 +886,13 @@
             </section>
 
             <section class="panel set-block" aria-labelledby="setUpdateTitle">
-              <div class="set-head"><h2 id="setUpdateTitle">版本与更新</h2><p>当前版本 v0.9.0</p></div>
-              <div class="version-line"><span class="v">v0.9.0</span><span class="tag">Windows 桌面版</span></div>
+              <div class="set-head"><h2 id="setUpdateTitle">版本与更新</h2><p>当前版本 v0.9.1</p></div>
+              <div class="version-line"><span class="v">v0.9.1</span><span class="tag">Windows 桌面版</span></div>
               <div class="update-actions">
                 <button class="btn btn-primary btn-sm" id="checkUpdate">检查更新</button>
                 <button class="btn btn-sm" id="ghReleases">GitHub Releases</button>
               </div>
-              <p class="update-status" id="updateStatus">已更新至 v0.9.0 江南水墨重构版</p>
+              <p class="update-status" id="updateStatus">当前版本 v0.9.1</p>
             </section>
           </div>
         </div>
@@ -955,7 +962,7 @@
     </div>
     <fieldset class="c-save-gender" id="cSaveGender">
       <legend>问卦人性别（可选）</legend>
-      <label><input type="radio" name="c-gender" value=""> 未填</label>
+      <label><input type="radio" name="c-gender" value="" checked> 未填</label>
       <label><input type="radio" name="c-gender" value="男"> 男测</label>
       <label><input type="radio" name="c-gender" value="女"> 女测</label>
     </fieldset>
