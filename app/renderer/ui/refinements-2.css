@@ -1,0 +1,167 @@
+
+/* ============================================================
+   前端优化 · 2026-11-29 · 单一合并块（取代原 fe-opt-20261129…i 共 9 块）
+   全部为样式覆盖，不动机结构与脚本。整块删除即可回到改前状态。
+   改前备份：07_备份/index-改前-20261129.html
+   ============================================================ */
+
+/* ① 时长五档（与既有缓动 --ease-out / --ease-ritual 配套） */
+:root{--dur-1:100ms;--dur-2:180ms;--dur-3:280ms;--dur-4:480ms;--dur-5:900ms}
+
+/* ② 底部留白：内容底部 = 吸底条 + 底栏 + 安全区 */
+#main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+
+/* ③ 卡片：去掉左侧彩色条（SaaS 味）+ 近零阴影 */
+.home-reading,.home-cast-cta,.home-panel,.book-open,.note-card{border-left-width:0!important;box-shadow:none}
+
+/* ④ 中文排版：标点挤压、中西混排、两端对齐、窄栏 */
+.reader-body,#readerBook,.spread-page,.c-reader-notes p,.case-detail p,.hero-quote{
+  text-autospace:normal;text-spacing-trim:trim-start;text-wrap:pretty;
+  text-align:justify;text-justify:inter-ideograph;font-kerning:normal;letter-spacing:.012em;line-height:1.78}
+#readerBook{max-width:34em;margin-inline:auto}
+
+/* ⑤ 首页头条化：起卦排盘唯一主行动，其余降为行（≥641px） */
+@media (min-width:641px){
+  #homePanels{display:flex;flex-direction:column;gap:0;margin-top:14px;width:100%;max-width:none}
+  #homePanels .hp-col{display:contents}
+  #homeCastCta{order:-1;width:100%;min-height:80px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 20px;
+    border:1px solid var(--accent);background:var(--surface);color:var(--accent-strong);border-radius:var(--radius-lg);
+    font-size:18px;letter-spacing:.08em;align-self:stretch;box-sizing:border-box}
+  #homeCastCta svg{stroke:var(--accent-strong)}
+  #homeCastCta small{display:block;font-size:11px;opacity:.8;margin-top:2px}
+  #homeReading,#homeRevisit,#homeCases{order:0;flex:0 0 auto;width:100%;min-height:0;padding:16px 2px;border:0;
+    border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;
+    align-self:stretch;box-sizing:border-box;justify-content:flex-start}
+  #homeReading:hover,#homeRevisit:hover,#homeCases:hover{background:var(--accent-wash)}
+  #homeReading .hr-book{font-size:18px;letter-spacing:.02em}
+  #homeReading .hr-k{font-size:10px}
+  #homeRevisit .hp-v,#homeCases .hp-v{font-size:15px}
+  #homeRevisit .hp-s,#homeCases .hp-s{font-size:11px}
+  #homePanels>*{flex:0 0 auto}
+}
+
+/* ⑥ 平板/窄屏：罗盘限幅，保持正方形容器（读数不跑偏） */
+@media (max-width:1023px){
+  #wheelWrap{width:min(44vh,100%);height:auto;aspect-ratio:1/1;max-height:none;min-height:0;margin:0 auto}
+  #wheelSvg{width:100%;height:auto}
+}
+
+/* ⑦ 盘面字号：桌面 13px / 手机 ≥12px（原 10px） */
+html[data-proposal="C"] .plate6 .p6-kin,
+html[data-proposal="C"] .plate6 .p6-gz,
+html[data-proposal="C"] .plate6 .p6-wx{font-size:13px!important;letter-spacing:.02em}
+html[data-proposal="C"] .plate6 .p6-sub{font-size:12px!important;line-height:1.5}
+html[data-proposal="C"] .star-c,html[data-proposal="C"] .star-c b{font-size:12px!important}
+html[data-proposal="C"] .p6-beast{font-size:12px!important}
+html[data-proposal="C"] .c-hex-flags em{font-size:11px!important}
+@media (max-width:640px){
+  html[data-proposal="C"] .plate6 .p6-kin,
+  html[data-proposal="C"] .plate6 .p6-gz,
+  html[data-proposal="C"] .plate6 .p6-wx{font-size:12.5px!important}
+  html[data-proposal="C"] .plate6 .p6-sub{font-size:11.5px!important}
+}
+
+/* ⑧ 卦例/设置：去掉页内重复小标题（顶栏 + H1 已足够） */
+#view-case .view-head .kicker,#view-settings .view-head .kicker{display:none}
+
+/* ⑨ 卦例搜索框：图标尺寸（原为 300×150 的黑圆根因）+ 横向布局 */
+.case-search{display:inline-flex;align-items:center;gap:8px}
+.case-search svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.case-search svg use{fill:none;stroke:currentColor}
+.case-search input{flex:1 1 auto;min-width:0}
+
+/* ⑩ 强调色面积纪律：一屏只留主行动与导航选中 */
+.progress>span,.rb-progress>span{background:var(--ink-3)!important}
+.book::after{background:var(--ink-3)!important}
+#homeReading .hr-pct{color:var(--ink-2)}
+.chip[aria-pressed="true"],.chip.is-on{background:var(--surface);color:var(--ink);border-color:var(--line-strong)}
+
+/* ⑪ 卦例分组层级：12px 中等字重 + 计数徽章 + 吸顶 */
+.case-groups{gap:30px}
+.case-group-head{font-size:12px;font-weight:500;letter-spacing:.14em;color:var(--ink);margin-bottom:8px;
+  position:sticky;top:calc(var(--topbar-h) + 6px);z-index:6;
+  background:color-mix(in srgb,var(--bg) 92%,transparent);padding:4px 0}
+.case-group-head .num{font-size:11px;letter-spacing:0;color:var(--ink-2);font-weight:400;
+  border:1px solid var(--line);border-radius:999px;padding:0 7px;line-height:1.6}
+.case-group-head::after{background:var(--line-strong)}
+.case-group .case-row,.case-group article{padding-block:14px}
+
+/* ⑫ 桌面比例（≥1280）：左栏变宽、罗盘收窄、宜忌移入左下填空白 */
+/* ⑧ 桌面比例（≥1280）：左栏内容变宽，罗盘收窄并把宜忌挪到左下，填掉空白 */
+@media (min-width:1280px){
+  #homeDesk{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,540px)!important;
+    grid-template-areas:"panels wheel" "almanac wheel"!important;gap:20px 30px!important;align-content:start}
+  #wheelZone{display:contents}
+  #wheelWrap{grid-area:wheel;max-width:520px;justify-self:center;align-self:start;width:100%}
+  .almanac-card{grid-area:almanac;align-self:start}
+  #homePanels{grid-area:panels}
+}
+/* ⑬ 环境动效上限：雾/雨只在「首页 + ≥1024 + 非减动效」时播放，其它情况静止 */
+html[data-route]:not([data-route="home"]) .bg-rain,
+html[data-route]:not([data-route="home"]) .bg-ambient::before,
+html[data-route]:not([data-route="home"]) .bg-ambient::after,
+html[data-route]:not([data-route="home"]) .bg-preset[data-preset="mist"]{animation:none!important}
+@media (max-width:1023px){
+  .bg-rain,.bg-ambient::before,.bg-ambient::after,.bg-preset[data-preset="mist"],.c-ring{animation:none!important}
+}
+@media (prefers-reduced-motion: reduce){
+  .bg-rain,.bg-ambient::before,.bg-ambient::after,.bg-preset[data-preset="mist"],.c-ring,.c-wheel-disc,.yao-dot{animation:none!important}
+}
+/* ⑭ 卦例回顾：到期标记（按分类周期自动算，不需要用户填任何东西） */
+.case-card-side .fe-due{font-size:11px;letter-spacing:.02em;color:var(--accent-strong);
+  border:1px solid var(--line-strong);border-radius:999px;padding:0 7px;line-height:1.7;white-space:nowrap;align-self:flex-start}
+/* ⑮ 侧栏与筛选条：触控目标 ≥44px、字号 ≥12px（2026-11-29 评测后修） */
+.rail-kbar,.rail-sync,.rail-bg{min-height:44px;font-size:12px!important}
+.filter,.preset-btn,.switch{min-height:44px;font-size:12px!important}
+.btnn{font-size:12px!important}
+/* 主题圆点保持 28px 视觉，但点按热区扩到 44px */
+.theme-dot{position:relative}
+.theme-dot::after{content:"";position:absolute;inset:-8px;border-radius:50%}
+/* ⑯ 命令面板列表项：行高 ≥44px（评测后修） */
+.cmdk-item{min-height:44px;font-size:13px}
+/* ⑰ 第四套主题：水墨晕染（宣纸 · 浓墨 · 淡墨青） */
+html[data-theme="ink"]{
+  color-scheme:light;
+  --bg:#F4F2ED; --bg-deep:#EAE7E0;
+  --surface:#FAF9F5; --surface-2:#F1EFE9; --surface-3:#E4E1D9;
+  --ink:#1C1B19; --ink-2:#57544E; --ink-3:#6B6760;
+  --line:rgba(28,27,25,.15); --line-strong:rgba(28,27,25,.30);
+  --accent:#3E5254; --accent-strong:#2F3F41; --accent-soft:rgba(62,82,84,.5); --accent-wash:rgba(62,82,84,.075); --on-accent:#F7F6F1;
+  --accent-2:#5E7475; --gold:#8A7A4E;
+  --ok:#4F6350; --ok-wash:rgba(79,99,80,.16);
+  --seal:#9E3B2E; --seal-text:#8A3126; --seal-wash:rgba(158,59,46,.08);
+  --radius:3px; --radius-sm:1px; --radius-lg:6px;
+  --frame:1240px; --rail-w:92px; --topbar-h:62px;
+  --panel-bg:#FAF9F5; --panel-border:rgba(28,27,25,.16);
+  --rail-bg:#EFECE5; --topbar-bg:rgba(244,242,237,.96);
+  --field-bg:#FFFEFB; --field-line:rgba(28,27,25,.22);
+  --toast-bg:#FAF9F5; --shadow:0 18px 44px -26px rgba(30,28,24,.28);
+  --leaf-bg:#FBFAF6; --leaf-line:rgba(28,27,25,.18); --leaf-radius:3px;
+  --leaf-shadow:inset 0 1px 0 #FFFFFF, inset 0 0 60px rgba(60,56,50,.05), 0 26px 52px -34px rgba(30,28,24,.26);
+  --hl-bg:rgba(62,82,84,.10); --hl-line:rgba(62,82,84,.45);
+  --yao-color:#1C1B19; --yao-h:2px; --yao-radius:1px; --yao-draw:440ms;
+  --coin-line:rgba(28,27,25,.40); --coin-bg:#EAE7DF; --coin-hi:#FBF9F3;
+  --coin-inner:rgba(255,255,255,.55); --coin-ink:#4E4B45; --coin-hole:var(--surface);
+  --coin-shadow:0 7px 16px -10px rgba(30,28,24,.42);
+  --book-bg:#F5F3EC; --book-ink:#232220; --book-line:rgba(28,27,25,.22); --book-radius:2px;
+  --font-body:var(--font-song); --font-title:var(--font-song); --font-verse:var(--font-kai);
+  --dur-ui:140ms; --dur-float:300ms; --dur-scene:900ms; --bg-tint:rgba(0,0,0,.16);
+}
+/* 墨晕：极淡的几团湿墨，只在留白处，不盖文字 */
+html[data-theme="ink"] .main{position:relative}
+html[data-theme="ink"] .main::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(48% 38% at 8% 6%, rgba(28,27,25,.055), transparent 70%),
+    radial-gradient(42% 34% at 96% 18%, rgba(28,27,25,.045), transparent 72%),
+    radial-gradient(60% 40% at 70% 98%, rgba(28,27,25,.05), transparent 74%),
+    radial-gradient(30% 26% at 30% 72%, rgba(62,82,84,.035), transparent 76%);
+}
+html[data-theme="ink"] .main > *{position:relative;z-index:1}
+.theme-dot[data-theme-opt="ink"] i{background:radial-gradient(circle at 38% 30%,#F8F7F2,#D6D3CB 52%,#6F6D68);box-shadow:inset 0 0 0 1px rgba(28,27,25,.42)}
+/* 主题卡缩略图：水墨晕染 */
+.theme-card[data-theme-opt="ink"] .theme-art{background:linear-gradient(165deg,#FBFAF6,#E6E3DA 62%,#D2CFC6);border-color:rgba(28,27,25,.16)}
+.theme-card[data-theme-opt="ink"] .ta-rail{position:absolute;left:0;top:0;bottom:0;width:13px;background:#EFECE5;border-right:1px solid rgba(28,27,25,.18)}
+.theme-card[data-theme-opt="ink"] .ta-bar{position:absolute;left:24px;top:18px;right:28px;height:3px;background:#1C1B19}
+.theme-card[data-theme-opt="ink"] .ta-line{position:absolute;left:24px;top:30px;right:44px;height:1px;background:rgba(28,27,25,.32)}
+.theme-card[data-theme-opt="ink"] .ta-dot{position:absolute;right:9px;bottom:9px;width:9px;height:9px;background:#9E3B2E}

@@ -7,6 +7,7 @@ const lan = require('./lan');
 const mediaLib = require('./media-library');
 const mobileInbox = require('./mobile-inbox');
 const pdfView = require('./pdf-view');
+const { resolveLocalBookHref } = require('./library-paths');
 
 const isDev = !app.isPackaged;
 const DATA_DIR = path.join(app.getPath('appData'), '六爻书房');
@@ -259,9 +260,9 @@ function createWindow() {
   const height = Math.max(600, Math.min(920, Math.round(area.height * 0.94)));
   const win = new BrowserWindow({
     width, height, minWidth: 900, minHeight: 600, center: true,
-    backgroundColor: '#F7F4EC', autoHideMenuBar: true, title: '六爻书房',
+    backgroundColor: '#F4F7F6', autoHideMenuBar: true, title: '六爻书房',
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#ffffff', symbolColor: '#496680', height: 72 },
+    titleBarOverlay: { color: '#F4F7F6', symbolColor: '#2B3B3E', height: 60 },
     icon: path.join(RENDERER, 'brand-icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false }
   });
@@ -283,11 +284,17 @@ ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataDir: DATA_DIR
 ipcMain.handle('window:theme', (event, theme) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (!win || typeof win.setTitleBarOverlay !== 'function') return false;
-  const dark = theme === 'jade';
+  const map = {
+    mist:  { color: '#F4F7F6', symbolColor: '#2B3B3E' },
+    rain:  { color: '#F4EFE6', symbolColor: '#3A342D' },
+    ink:   { color: '#EAEEED', symbolColor: '#223336' },
+    night: { color: '#171D21', symbolColor: '#D4CFC5' }
+  };
+  const cfg = map[theme] || map.mist;
   win.setTitleBarOverlay({
-    color: dark ? '#202e38' : '#ffffff',
-    symbolColor: dark ? '#c4d5dc' : '#496680',
-    height: 72
+    color: cfg.color,
+    symbolColor: cfg.symbolColor,
+    height: 60
   });
   return true;
 });
@@ -338,11 +345,15 @@ ipcMain.handle('media:revealRoot', () => {
   const root = mediaLib.loadConfig(DATA_DIR, RENDERER).root;
   return shell.openPath(root);
 });
+function resolveBookSource(href) {
+  const root = mediaLib.loadConfig(DATA_DIR, RENDERER).root;
+  return resolveLocalBookHref(href, __dirname, root);
+}
 ipcMain.handle('pdf:openInApp', async (e, href) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const base = (() => { try { return path.basename(decodeURIComponent(String(href).replace(/^file:\/\/\//i, ''))); } catch (err) { return ''; } })();
   const roots = readJson('pdf-paths.json', {}) || {};
-  let target = href;
+  let target = resolveBookSource(href);
   /* 之前定位过的 PDF：优先用记住的路径 */
   if (base && roots[base] && fs.existsSync(roots[base])) target = 'file:///' + roots[base];
   try {
@@ -364,13 +375,22 @@ ipcMain.handle('pdf:openInApp', async (e, href) => {
   }
 });
 ipcMain.handle('pdf:open', async (e, href) => {
-  const file = String(href || '').replace(/^file:\/\/\//, '');
+  const file = decodeURIComponent(String(resolveBookSource(href) || '').replace(/^file:\/\/\//, ''));
   if (!file || !fs.existsSync(file)) {
     dialog.showMessageBox({ type: 'info', title: 'PDF 原件', message: 'PDF 原件不在这台电脑上。', detail: '安装包不含书源文件；请把 PDF 放进资料目录后再试。' });
     return { ok: false };
   }
   await shell.openPath(file);
   return { ok: true };
+});
+ipcMain.handle('source:open', async (e, href) => {
+  const file = decodeURIComponent(String(resolveBookSource(href) || '').replace(/^file:\/\/\//, ''));
+  if (!/\.(pdf|txt|doc|docx|epub)$/i.test(file) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    dialog.showMessageBox({ type: 'info', title: '书籍原件', message: '这本书的原件暂未找到。', detail: '可在设置中指定资料文件夹后重试。' });
+    return { ok: false };
+  }
+  const error = await shell.openPath(file);
+  return { ok: !error, error: error || '' };
 });
 ipcMain.handle('data:load', (_e, name) => (['data.json', 'config.json', 'peers.json'].includes(name) ? readJson(name, null) : null));
 ipcMain.handle('data:save', (_e, name, value) => {

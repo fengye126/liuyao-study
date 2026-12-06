@@ -1,6 +1,6 @@
 {
   "name": "liuyao-shufang",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "private": true,
   "description": "六爻书房 · 本地六爻学习与排盘工作台",
   "author": "易寒",
@@ -27,9 +27,14 @@
       "preload.js",
       "lan.js",
       "pdf-view.js",
+      "library-paths.js",
       "mobile-inbox.js",
       "media-library.js",
       "renderer/**",
+      "!renderer/data/books.js",
+      "!renderer/v082.css",
+      "!renderer/v082.js",
+      "!renderer/v082-assets/**",
       "!renderer/方案预览/A.css",
       "!renderer/方案预览/B.css",
       "!renderer/方案预览/capture-c.mjs"

@@ -36,17 +36,14 @@
 
   function card(html) {
     var el = document.createElement('section');
-    el.className = 'panel set-block';
-    el.style.cssText = 'margin-top:18px;padding:20px 22px;border-radius:14px;background:var(--surface,#fff);border:1px solid var(--line,#e5e0d4)';
+    el.className = 'panel set-block v090-desk-card';
     el.innerHTML = html;
     return el;
   }
 
   function mountCards() {
     if (document.getElementById('deskDataCard')) return;
-    var anchor = document.getElementById('setSyncTitle');
-    var panel = anchor ? anchor.closest('section, .panel') : null;
-    var host = panel ? panel.parentElement : document.querySelector('#view-settings .main, #view-settings');
+    var host = document.querySelector('#view-settings .set-col:last-child') || document.querySelector('#view-settings .main, #view-settings');
     if (!host) return;
 
     var data = card('<h2 style="font-size:16px;letter-spacing:.1em;margin:0 0 10px">资料</h2>' +
@@ -75,14 +72,6 @@
     lan.id = 'deskLanCard';
     host.appendChild(lan);
 
-    var upd = card('<h2 style="font-size:16px;letter-spacing:.1em;margin:0 0 10px">更新</h2>' +
-      '<p id="deskVerState" style="font-size:13px;color:var(--ink-2,#5b5b5b);margin:0 0 12px">当前版本读取中…</p>' +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
-      '<button id="deskCheckUpdate" class="btn btn-primary btn-sm" type="button">检查更新</button>' +
-      '<button id="deskOpenRelease" class="btn btn-sm" type="button">打开发布页</button></div>' +
-      '<p style="font-size:12px;color:var(--ink-3,#8a8a8a);margin:10px 0 0">检查更新会读取 GitHub Releases；没有新版会提示已是最新。</p>');
-    upd.id = 'deskUpdateCard';
-    host.appendChild(upd);
     var mediaCard = card('<h2 style="font-size:16px;letter-spacing:.1em;margin:0 0 10px">媒体库</h2>' +
       '<p id="deskMediaState" style="font-size:13px;color:var(--ink-2,#5b5b5b);margin:0 0 8px">正在读取媒体库…</p>' +
       '<p id="deskMediaPath" style="font-size:12px;color:var(--ink-3,#8a8a8a);margin:0 0 10px;word-break:break-all"></p>' +
@@ -268,12 +257,14 @@
             if (!card.querySelector('.asset-badge')) card.appendChild(assetBadge('缺', '这节课的录音或讲解图在本地缺失'));
           }
         });
-        document.querySelectorAll('[data-book-open]').forEach(function (card) {
+        document.querySelectorAll('.bv6-item [data-book-open]').forEach(function (card) {
+          var hostItem = card.closest('.bv6-item');
+          var targetHost = hostItem ? (hostItem.querySelector('.bv6-cap') || hostItem) : card;
           var id = card.dataset.bookOpen;
           var lib = (window.LIUYAO_LIBRARY && window.LIUYAO_LIBRARY.books) || [];
           var book = lib.filter(function (x) { return x.id === id; })[0];
-          if (book && String(book.ext || '').toLowerCase() === 'pdf' && !card.querySelector('.asset-badge')) {
-            var badge = assetBadge('PDF 只读', '点击在应用内只读打开（不引入 pdf.js，使用系统 PDF 查看器）');
+          if (book && String(book.ext || '').toLowerCase() === 'pdf' && !targetHost.querySelector('.asset-badge')) {
+            var badge = assetBadge('PDF原件', '点击在应用内只读打开 PDF 原件');
             badge.style.cursor = 'pointer';
             badge.addEventListener('click', function (ev) {
               ev.preventDefault(); ev.stopPropagation();
@@ -285,7 +276,7 @@
                 if (r && r.ok === false) setStatus('PDF 打开失败：' + (r.error || '文件缺失'));
               }).catch(function () { setStatus('PDF 打开失败'); });
             });
-            card.appendChild(badge);
+            targetHost.appendChild(badge);
           }
         });
       }).catch(function () {});
@@ -299,16 +290,17 @@
       desktop.mediaInfo().then(function (m) {
         if (!m || !m.ok || !m.missingCount) return;
         if (document.getElementById('deskMediaWarn')) return;
-        var bar = document.createElement('button');
-        bar.id = 'deskMediaWarn';
-        bar.type = 'button';
-        bar.textContent = '媒体缺失 ' + m.missingCount + ' / ' + m.total + '：' + (m.missingByKind ? Object.keys(m.missingByKind).map(function (k) { return k + ' ' + m.missingByKind[k]; }).join('、') : '') + ' · 点这里去设置媒体文件夹';
-        bar.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:150;padding:8px 14px;border-radius:999px;border:1px solid #c9a06a;background:#fdf6e8;color:#7a5a2e;font-size:12px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.12)';
-        bar.addEventListener('click', function () {
+        var wrap = document.createElement('div');
+        wrap.id = 'deskMediaWarn';
+        wrap.className = 'v090-media-warn';
+        wrap.innerHTML = '<button type="button" class="vmw-go">有 ' + m.missingCount + ' 个音图文件未在当前媒体目录找到 · 去设置定位</button><button type="button" class="vmw-x" aria-label="忽略提示">×</button>';
+        wrap.querySelector('.vmw-go').addEventListener('click', function () {
           var nav = document.querySelector('[data-nav="settings"]');
           if (nav) nav.click();
         });
-        document.body.appendChild(bar);
+        wrap.querySelector('.vmw-x').addEventListener('click', function () { wrap.remove(); });
+        var studyHead = document.querySelector('#view-study .view-head');
+        if (studyHead) studyHead.appendChild(wrap);
       }).catch(function () {});
     }
     mountMediaWarn();

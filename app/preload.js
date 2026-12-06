@@ -28,5 +28,6 @@ contextBridge.exposeInMainWorld('desktop', {
   mobileAck: (id) => ipcRenderer.invoke('mobile:ack', id),
   lanAudit: () => ipcRenderer.invoke('lan:audit'),
   openPdf: (href) => ipcRenderer.invoke('pdf:open', href),
-  openPdfInApp: (href) => ipcRenderer.invoke('pdf:openInApp', href)
+  openPdfInApp: (href) => ipcRenderer.invoke('pdf:openInApp', href),
+  openSource: (href) => ipcRenderer.invoke('source:open', href)
 });

@@ -83,7 +83,20 @@ window.CLessons = (() => {
       wrap.querySelector('#cLessonPrev').addEventListener('click', () => jumpSection(-1));
       wrap.querySelector('#cLessonNext').addEventListener('click', () => jumpSection(1));
     }
-    if (audio) audio.playbackRate = 1;
+    if(audio){
+      if(!audio.dataset.cRateBound){
+        audio.dataset.cRateBound='1';
+        audio.addEventListener('ratechange',()=>{
+          const value=Number(audio.playbackRate)||1;
+          const select=document.querySelector('#cLessonRate');
+          if(select&&[...select.options].some(o=>Number(o.value)===value))select.value=String(value);
+          const button=document.querySelector('#cLessonSpeed');if(button)button.textContent=value+'×';
+          try{localStorage.setItem('liuyao.v083.audioRate',String(value))}catch{}
+        });
+      }
+      const saved=Number(localStorage.getItem('liuyao.v083.audioRate'));
+      audio.playbackRate=[.75,1,1.25,1.5,2].includes(saved)?saved:1;
+    }
     paras.forEach((p) => {
       p.addEventListener('click', (e) => {
         if (e.target.closest('button, select, a')) return;
@@ -194,50 +207,190 @@ window.CLessons = (() => {
     view.dataset.lessonN=String(item.n||'');view.dataset.lessonTitle=item.title||'';
     view.querySelector('.lesson-img').hidden=!item.img;
     let toolbar=view.querySelector('.c-lesson-tools');if(!toolbar){toolbar=document.createElement('div');toolbar.className='c-lesson-tools';view.querySelector('.lesson-bar').after(toolbar)}
-    toolbar.innerHTML='<span id="cTranscriptState"></span><div><button class="btn btn-sm" id="cLessonOriginal" aria-pressed="false">原文</button><button class="btn btn-sm" id="cLessonCorrect">校对</button>'+(item.img?'<button class="btn btn-sm" id="cLessonImage" aria-expanded="false">配图</button>':'')+'<button class="btn btn-sm" id="cLessonBookmark">记下此刻</button><button class="btn btn-sm" id="cLessonReport">报错</button><button class="btn btn-sm" id="cLessonSpeed">1×</button><button class="btn btn-sm" id="cLessonBack10">-10秒</button></div>';
+    toolbar.innerHTML='<span id="cTranscriptState"></span><div><button class="btn btn-sm" id="cLessonOriginal" aria-pressed="false">原始转写</button><button class="btn btn-sm" id="cLessonCorrect">校对</button>'+(item.img?'<button class="btn btn-sm" id="cLessonImage" aria-expanded="false">配图</button>':'')+'<button class="btn btn-sm" id="cLessonBookmark">记下此刻</button><button class="btn btn-sm" id="cLessonReport">报错</button><button class="btn btn-sm" id="cLessonSpeed">1×</button><button class="btn btn-sm" id="cLessonBack10">-10秒</button></div>';
     const errBtn=document.querySelector('#cLessonReport');
     if(errBtn){let c=0;try{c=(JSON.parse(localStorage.getItem('liuyao.lessonErrors.v1')||'[]')||[]).filter(x=>Number(x.n)===Number(item.n)).length}catch{} errBtn.textContent=c?('报错 '+c):'报错';}
     let bookmarks=document.querySelector('#cLessonBookmarks');if(!bookmarks){bookmarks=document.createElement('aside');bookmarks.id='cLessonBookmarks';bookmarks.setAttribute('aria-label','听课笔记');view.querySelector('.lesson-audio').after(bookmarks)}
     renderText();renderBookmarks();const audio=document.querySelector('#lessonAudio'),r=record();decorateSync(view,audio);lessonBookLinks();decorateLessonTools(view);
     const position=r.position;onResume=()=>{if(current===item&&position>0&&Number.isFinite(audio.duration))audio.currentTime=Math.min(position,Math.max(0,audio.duration-1));};if(audio.readyState>=1)onResume();else audio.addEventListener('loadedmetadata',onResume,{once:true});
   }
+  /* ---- v0.9.0：按真实六爻课题语义聚类的录音书库（彻底替代机械每十课分组） ---- */
+  function cleanAudioTitle(raw){
+    let t=String(raw||'').replace(/_rec$/i,'').trim();
+    const m=/^0*(\d{1,3})_(?:\d+\.\d+-)?(.+)$/.exec(t);
+    if(m)return {num:Number(m[1]),name:m[2].trim(),display:`第 ${Number(m[1])} 课 · ${m[2].trim()}`};
+    const m2=/^《增删卜易》内部讲解第(\d+)课$/.exec(t);
+    if(m2)return {num:Number(m2[1]),name:`增删卜易精讲 第${m2[1]}课`,display:`增删第 ${m2[1]} 课 · 原著内部讲解`};
+    return {num:0,name:t,display:t};
+  }
+  function classifyTopic(groupName,title){
+    if(/^_/.test(groupName))return '八、待整理归档录音（辅助保留）';
+    if(/增删/.test(groupName))return '七、《增删卜易》系统逐课精讲';
+    if(/讲课|卦辞/.test(groupName))return '八、专论讲课与卦辞解析';
+    const t=String(title||'');
+    if(/财|买卖|贸易|铺|店|回款|借|讨|合伙|股|彩|彩票|股票|生意|利|经营|价|货/.test(t))return '二、占财运买卖与经营求财';
+    if(/病|医|药|疮|疼|痛|孕|产|生死|寿|愈|癌|伤|腿|腰/.test(t))return '三、占疾病医药与生命健康';
+    if(/官|讼|狱|罪|抓|打|害|斗|官非|贼|盗|防害|告|拘|判|灾|祸|险/.test(t))return '五、占官讼是非与趋吉避凶';
+    if(/考|试|学|名次|工作|官职|升|调|任|招|录|面试|仕/.test(t))return '四、占功名考试与仕途工作';
+    if(/婚|妻|夫|嫁|娶|恋|感情|家宅|宅|坟|墓|风水|迁|买房|租/.test(t))return '四、占婚姻感情与家宅风水';
+    if(/总论|基础|意念|杂谈|入门|理论|理法|象法|六神|神煞|用神|取用/.test(t))return '一、总论心法与取用基础';
+    return '六、占出行行人失物与杂占精讲';
+  }
   function decorateAudio(){
     const list=document.querySelector('#audioList');if(!list)return;
-    function filter(){
+    const rawItems=[];
+    for(const group of list.querySelectorAll('.audio-group')){
+      const gName=group.querySelector('.audio-group-head span')?.textContent?.trim()||'';
+      for(const btn of group.querySelectorAll('.audio-item')){
+        rawItems.push({groupName:gName,src:btn.dataset.audioSrc||'',rawTitle:btn.dataset.audioTitle||btn.textContent||''});
+      }
+    }
+    if(!rawItems.length&&!list.querySelector('.v090-topic-list'))return;
+    if(!rawItems.length&&list.querySelector('.v090-topic-list')){filterTopicList();return;}
+
+    const topicMap=new Map();
+    const topicOrder=[
+      '一、总论心法与取用基础',
+      '二、占财运买卖与经营求财',
+      '三、占疾病医药与生命健康',
+      '四、占功名考试与仕途工作',
+      '四、占婚姻感情与家宅风水',
+      '五、占官讼是非与趋吉避凶',
+      '六、占出行行人失物与杂占精讲',
+      '七、《增删卜易》系统逐课精讲',
+      '八、专论讲课与卦辞解析',
+      '八、待整理归档录音（辅助保留）'
+    ];
+    for(const item of rawItems){
+      const clean=cleanAudioTitle(item.rawTitle);
+      const topic=classifyTopic(item.groupName,clean.name);
+      const lessonMatch=(app.lessons()||[]).find(l=>norm(l.audio)===norm(item.src));
+      if(!topicMap.has(topic))topicMap.set(topic,[]);
+      topicMap.get(topic).push({
+        src:item.src,
+        rawTitle:item.rawTitle,
+        display:clean.display,
+        num:clean.num||(lessonMatch?Number(lessonMatch.n):0),
+        lesson:lessonMatch||null
+      });
+    }
+
+    const totalClean=rawItems.filter(x=>!/^_/.test(x.groupName)).length;
+    const htmlTop=`
+      <div class="v090-audio-topbar">
+        <label class="c-audio-search">
+          <svg aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="cAudioQuery" type="search" placeholder="搜索课题、卦名、干支或课号（共 ${totalClean} 课）…" aria-label="查找录音" value="${esc(audioQuery)}">
+        </label>
+        <div class="v090-audio-quick-pills" role="group" aria-label="快捷课题定位">
+          ${[...topicMap.keys()].filter(k=>!/待整理/.test(k)).slice(0,6).map(k=>{
+            const short=k.replace(/^[一二三四五六七八九十]+、/,'').slice(0,5);
+            return `<button type="button" class="topic-pill" data-jump-topic="${esc(k)}">${esc(short)} (${topicMap.get(k).length})</button>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="v090-now-playing" id="v090NowPlaying">
+        <button type="button" class="np-play-btn" id="v090NpToggle" aria-label="播放或暂停当前课程"><span class="np-tri">▶</span></button>
+        <div class="np-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="np-info">
+          <b class="np-title" id="v090NpTitle">点击任意课题开始听课 · 进度自动保存本机</b>
+          <span class="np-sub" id="v090NpSub">支持课程搜索、课题归类与课页图文对照学习</span>
+        </div>
+        <div class="np-actions">
+          <button type="button" class="btn btn-sm" id="v090NpLocate">定位章节</button>
+          <button type="button" class="btn btn-primary btn-sm" id="v090NpContinue">继续学习</button>
+        </div>
+      </div>`;
+
+    const orderedKeys=[...topicMap.keys()].sort((a,b)=>{
+      const ia=topicOrder.indexOf(a),ib=topicOrder.indexOf(b);
+      return (ia<0?99:ia)-(ib<0?99:ib);
+    });
+
+    const groupsHTML=orderedKeys.map((topic,gi)=>{
+      const items=topicMap.get(topic)||[];
+      const isArchive=/待整理/.test(topic);
+      const defaultOpen=(gi===0)&&!isArchive;
+      return `<div class="audio-group v090-topic-group${isArchive?' is-archive-group':''}" data-topic="${esc(topic)}" role="group" aria-label="${esc(topic)}">
+        <button type="button" class="audio-group-head" aria-expanded="${defaultOpen?'true':'false'}">
+          <span class="agh-title">${esc(topic)}</span>
+          <span class="agh-right"><span class="num">${items.length} 课</span><i class="agh-caret" aria-hidden="true">⌄</i></span>
+        </button>
+        <div class="c-audio-batches v090-topic-rows"${defaultOpen?'':' hidden'}>
+          ${items.map(it=>`<div class="c-audio-row" data-search-hay="${esc((it.display+' '+it.rawTitle+' '+(it.num||'')).toLowerCase())}">
+            <button class="audio-item" data-audio-src="${esc(it.src)}" data-audio-title="${esc(it.display)}"${it.num?` data-lesson-n="${it.num}"`:''}>
+              <span class="ai-wave" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ai-play" aria-hidden="true">▶</span>
+              <span class="ai-title">${esc(it.display)}</span>
+            </button>
+            <button type="button" class="btn btn-sm v090-open-lesson" data-open-lesson-item="${it.lesson?it.lesson.n:''}" data-open-audio-src="${esc(it.src)}" data-open-audio-title="${esc(it.display)}">${it.lesson&&String(it.lesson.text||'').trim()?'图课 · 整理稿':'打开课页'}</button>
+          </div>`).join('')}
+        </div>
+      </div>`;
+    }).join('');
+
+    list.innerHTML=htmlTop+`<div class="v090-topic-list">${groupsHTML}</div>`;
+
+    function filterTopicList(){
       const q=audioQuery.trim().toLowerCase();
       const numMatch=q.match(/^第?\s*0*(\d{1,3})\s*课?$/);
-      for(const group of list.querySelectorAll('.audio-group')){
-        let found=0;const rows=[...group.querySelectorAll('.c-audio-row')];
+      for(const group of list.querySelectorAll('.v090-topic-group')){
+        let found=0;
+        const rows=[...group.querySelectorAll('.c-audio-row')];
         for(const row of rows){
+          const hay=row.dataset.searchHay||'';
           const btn=row.querySelector('.audio-item');
-          const title=(btn?.dataset.audioTitle||row.textContent||'').toLowerCase();
           const n=btn?.dataset.lessonN?Number(btn.dataset.lessonN):0;
-          let match=!q||title.includes(q);
+          let match=!q||hay.includes(q);
           if(!match&&numMatch&&n===Number(numMatch[1]))match=true;
-          if(!match&&numMatch&&new RegExp('0*'+Number(numMatch[1])+'_').test(title))match=true;
           row.hidden=!match;
           if(match)found++;
         }
-        const shown=rows.filter(r=>!r.hidden).sort((a,b)=>(b.querySelector('.audio-item')?.dataset.lessonN?1:0)-(a.querySelector('.audio-item')?.dataset.lessonN?1:0));
-        for(const r of shown)group.appendChild(r);
         group.hidden=!found;
-        group.dataset.lessonMatch=[...group.querySelectorAll('.audio-item')].some(b=>b.dataset.lessonN)?'1':'';
+        if(q&&found){
+          const body=group.querySelector('.v090-topic-rows');
+          if(body){body.hidden=false;group.querySelector('.audio-group-head')?.setAttribute('aria-expanded','true');}
+        }
       }
-      /* 有整理稿的组排前面 */
-      const groups=[...list.querySelectorAll('.audio-group')];
-      groups.sort((a,b)=>(b.dataset.lessonMatch?1:0)-(a.dataset.lessonMatch?1:0));
-      for(const g of groups)list.appendChild(g);
     }
-    if(!list.querySelector('#cAudioQuery')){const label=document.createElement('label');label.className='c-audio-search';label.innerHTML='<svg aria-hidden="true"><use href="#i-search"></use></svg><input id="cAudioQuery" type="search" placeholder="查找录音" aria-label="查找录音">';list.prepend(label);const input=label.querySelector('input');input.value=audioQuery;input.addEventListener('input',e=>{audioQuery=e.target.value;filter()});}
-    for(const button of list.querySelectorAll('.audio-item')){
-      if(button.parentElement.classList.contains('c-audio-row'))continue;
-      const row=document.createElement('div');row.className='c-audio-row';button.before(row);row.append(button);
-      const lessonMatch=(app.lessons()||[]).find(l=>norm(l.audio)===norm(button.dataset.audioSrc));
-      if(lessonMatch){button.dataset.lessonN=String(lessonMatch.n);}
-      const open=document.createElement('button');open.type='button';open.className='btn btn-sm';open.textContent=(lessonMatch&&String(lessonMatch.text||'').trim())?'学习（有整理稿）':'学习';open.setAttribute('aria-label','学习：'+button.dataset.audioTitle);
-      open.addEventListener('click',()=>{if(lessonMatch)app.openLesson(lessonMatch.n);else app.showLesson({id:'audio:'+button.dataset.audioSrc,title:button.dataset.audioTitle,audio:button.dataset.audioSrc,text:'',img:''})});row.append(open);
+
+    const qInput=list.querySelector('#cAudioQuery');
+    qInput?.addEventListener('input',e=>{audioQuery=e.target.value;filterTopicList();});
+    qInput?.addEventListener('search',e=>{audioQuery=e.target.value;filterTopicList();});
+
+    list.querySelectorAll('.v090-topic-group .audio-group-head').forEach(head=>{
+      head.addEventListener('click',()=>{
+        const body=head.nextElementSibling;
+        if(!body)return;
+        const nextOpen=body.hidden;
+        body.hidden=!nextOpen;
+        head.setAttribute('aria-expanded',String(nextOpen));
+      });
+    });
+
+    list.querySelectorAll('[data-jump-topic]').forEach(pill=>{
+      pill.addEventListener('click',()=>{
+        const targetTopic=pill.dataset.jumpTopic;
+        const grp=[...list.querySelectorAll('.v090-topic-group')].find(g=>g.dataset.topic===targetTopic);
+        if(!grp)return;
+        const body=grp.querySelector('.v090-topic-rows');
+        if(body){body.hidden=false;grp.querySelector('.audio-group-head')?.setAttribute('aria-expanded','true');}
+        grp.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+      });
+    });
+
+    list.querySelectorAll('.v090-open-lesson').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const n=Number(btn.dataset.openLessonItem);
+        if(n>0)app.openLesson(n);
+        else app.showLesson({id:'audio:'+btn.dataset.openAudioSrc,title:btn.dataset.openAudioTitle,audio:btn.dataset.openAudioSrc,text:'',img:''});
+      });
+    });
+
+    if(window.V090&&typeof window.V090.syncNowPlaying==='function'){
+      try{window.V090.syncNowPlaying();}catch(e){}
     }
-    filter();
+    filterTopicList();
   }
   function correct(){
     const r=record(),text=readingText(),d=CUI.dialog('校对转写',`<textarea id="cCorrectText" rows="14" aria-label="校对正文">${esc(text)}</textarea><label class="c-reviewed-check"><input type="checkbox" id="cReviewed" ${r.reviewed?'checked':''}>已对照录音校对</label>`,[{value:'cancel',label:'取消'},{value:'save',label:'保存',primary:true}]);
@@ -268,7 +421,7 @@ window.CLessons = (() => {
   function init(api){app=api;const audio=document.querySelector('#lessonAudio');audio.addEventListener('timeupdate',()=>savePosition());audio.addEventListener('pause',()=>savePosition(true));window.addEventListener('pagehide',()=>savePosition(true));
     document.addEventListener('click',e=>{if(e.target.closest('#cLessonOriginal')){raw=!raw;renderText()}else if(e.target.closest('#cLessonCorrect'))correct();else if(e.target.closest('#cLessonImage')){const v=document.querySelector('#view-lesson'),on=v.classList.toggle('c-show-lesson-image');document.querySelector('#cLessonImage').setAttribute('aria-expanded',String(on));if(on){imageScroll=window.scrollY;if(innerWidth<=900)v.querySelector('.lesson-img').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}else if(innerWidth<=900)window.scrollTo(0,imageScroll);}else if(e.target.closest('#cLessonBookmark'))bookmark();
     else if(e.target.closest('#cLessonReport'))reportError();
-    else if(e.target.closest('#cLessonSpeed')){const a=document.querySelector('#lessonAudio');if(a){const rates=[1,1.25,1.5,0.75];const i=rates.indexOf(a.playbackRate);a.playbackRate=rates[(i+1)%rates.length];e.target.textContent=(a.playbackRate===1?'1×':a.playbackRate+'×');}}
+    else if(e.target.closest('#cLessonSpeed')){const a=document.querySelector('#lessonAudio');if(a){const rates=[.75,1,1.25,1.5,2];const i=rates.indexOf(a.playbackRate);a.playbackRate=rates[(i+1)%rates.length];}}
     else if(e.target.closest('#cLessonBack10')){audio.currentTime=Math.max(0,audio.currentTime-10);}
     else{const b=e.target.closest('[data-c-audio-bookmark]');if(b){const found=(record().bookmarks||[]).find(x=>x.id===b.dataset.cAudioBookmark);if(found)audio.currentTime=found.time;}}});
   }

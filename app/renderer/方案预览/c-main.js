@@ -10,10 +10,7 @@
   Promise.resolve(window.__LIUYAO_DEPS).then(refreshClock);
   setInterval(()=>{if(!document.hidden&&doc.dataset.route!=='home')refreshClock()},1000);
   const head=$('#plate .plate-head'),stars=$('#starListWrap'),pillars=$('#plate .ph6-pillars');
-  if(head&&stars&&pillars)head.append(pillars);
-  const note=document.createElement('section');note.className='c-cast-notes';
-  note.innerHTML='<label for="cCastNotes">笔记</label><textarea id="cCastNotes" placeholder="记录当下的判断、思路与待验证之处……" rows="4"></textarea>';
-  const actions=$('#plate .proposal-plate-actions');if(actions)actions.before(note);
+  if(head&&stars&&pillars)head.insertBefore(pillars,stars);
   const gender=document.createElement('fieldset');gender.id='cSaveGender';gender.innerHTML='<legend>测事人</legend><label><input type="radio" name="c-gender" value="男" required><span>男测</span></label><label><input type="radio" name="c-gender" value="女" required><span>女测</span></label>';
   $('#saveHint')?.before(gender);
   document.querySelectorAll('#castPanel .mode-pane').forEach(p=>{
@@ -81,29 +78,9 @@
   let alignFrame=0;const alignSoon=()=>{cancelAnimationFrame(alignFrame);alignFrame=requestAnimationFrame(alignPlateNames)};
   new MutationObserver(alignSoon).observe($('#plateTableRows'),{childList:true});new ResizeObserver(alignSoon).observe($('#plateTable'));alignSoon();
   let wheelVisible=false;const pauseWheel=()=>doc.classList.toggle('c-wheel-paused',!wheelVisible||document.hidden||doc.dataset.route!=='home');
-  new IntersectionObserver(entries=>{wheelVisible=entries[0]?.isIntersecting;pauseWheel()},{threshold:.12}).observe($('#wheelWrap'));
+  const wheelNode=$('#wheelWrap');
+  if(wheelNode)new IntersectionObserver(entries=>{wheelVisible=entries[0]?.isIntersecting;pauseWheel()},{threshold:.12}).observe(wheelNode);
   document.addEventListener('visibilitychange',pauseWheel);new MutationObserver(pauseWheel).observe(doc,{attributes:true,attributeFilter:['data-route']});
 })();
 
 
-/* v6.2 移动端首屏起卦按钮 */
-(function () {
-  function ensureCta() {
-    if (document.querySelector('.c-mobile-cta')) return;
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'c-mobile-cta';
-    b.innerHTML = '起卦排盘';
-    b.setAttribute('aria-label', '起卦排盘');
-    b.addEventListener('click', function () {
-      if (window.CApp && CApp.toast) {}
-      var nav = document.querySelector('[data-route="cast"]');
-      if (nav) nav.click(); else location.href = location.pathname + '?s=cast';
-      var toss = document.querySelector('#tossBtn');
-      if (toss) setTimeout(function () { toss.focus({ preventScroll: true }); }, 260);
-    });
-    document.body.appendChild(b);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureCta);
-  else ensureCta();
-})();
