@@ -8,6 +8,9 @@
 <script src="core/bootstrap.js"></script>
 <link rel="stylesheet" href="ui/components.css">
 <link rel="stylesheet" href="ui/v090.css">
+<link rel="stylesheet" href="ui/v092.css">
+<link rel="stylesheet" href="ui/v095.css">
+<link rel="stylesheet" href="ui/v100.css">
 <script src="方案预览/c-core.js"></script>
 <script src="方案预览/c-lesson26.js"></script>
 <script src="方案预览/c-dialog.js"></script>
@@ -115,6 +118,30 @@
 <div class="bg" id="bg" aria-hidden="true">
   <div class="bg-ambient"></div>
   <div class="bg-ink-painting" id="v090InkPainting"></div>
+  <div class="bg-live-art" id="v092LiveArt" aria-hidden="true">
+    <svg class="live-bamboo" viewBox="0 0 360 280" fill="none">
+      <g class="bamboo-sway-a">
+        <path d="M18 -10 C55 48 92 98 134 156" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".26"/>
+        <path d="M58 46 C94 34 134 40 160 58 C126 56 90 58 58 46Z" fill="currentColor" opacity=".16"/>
+        <path d="M74 74 C118 66 158 80 186 102 C148 94 108 90 74 74Z" fill="currentColor" opacity=".14"/>
+        <path d="M104 114 C146 112 184 128 208 152 C172 142 138 134 104 114Z" fill="currentColor" opacity=".12"/>
+      </g>
+      <g class="bamboo-sway-b">
+        <path d="M88 -12 C116 32 144 74 176 118" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".18"/>
+        <path d="M118 32 C152 18 190 22 216 36 C182 36 148 40 118 32Z" fill="currentColor" opacity=".12"/>
+        <path d="M142 66 C182 58 218 70 242 88 C206 82 172 78 142 66Z" fill="currentColor" opacity=".1"/>
+      </g>
+    </svg>
+    <div class="live-swallows">
+      <svg class="swallow sw-1" viewBox="0 0 48 24" fill="none"><path d="M4 14 C14 4 21 8 24 13 C27 8 34 4 44 12 C34 11 28 13 24 18 C20 13 14 11 4 14Z" fill="currentColor"/></svg>
+      <svg class="swallow sw-2" viewBox="0 0 48 24" fill="none"><path d="M4 14 C14 4 21 8 24 13 C27 8 34 4 44 12 C34 11 28 13 24 18 C20 13 14 11 4 14Z" fill="currentColor"/></svg>
+    </div>
+    <div class="live-ripples">
+      <span class="ripple-ring r1"></span>
+      <span class="ripple-ring r2"></span>
+      <span class="ripple-ring r3"></span>
+    </div>
+  </div>
   <div class="bg-preset" id="bgPreset" data-preset="theme"></div>
   <div class="bg-media" id="bgMedia"></div>
   <div class="bg-rain" id="bgRain"></div>
@@ -512,10 +539,10 @@
           <section class="panel cast-panel" id="castPanel" aria-label="起卦">
             <div class="cast-head-wrap">
               <span class="kicker">排盘</span>
-              <h1 class="cast-title">立卦问象</h1>
+              <h1 class="cast-title">起卦</h1>
               <p class="cast-dayline" id="castDayline">本日 — · 农历 —</p>
             </div>
-            <div class="cast-gender" role="group" aria-label="测事人性别">
+            <div class="cast-gender" role="group" aria-label="测事人性别" hidden>
               <span class="cg-label">测事人</span>
               <div class="seg" role="group" aria-label="男测女测">
                 <button data-gender="男" aria-pressed="false">男测</button>
@@ -632,33 +659,47 @@
               <p class="cs-note" id="csNote">六爻全部落定后点「确定起卦」，展开全幅专业卦象。</p>
             </section>
 
-            <section class="panel plate plate-v5 plate-v6 plate-v090" id="plate" aria-label="全幅卦象" hidden>
+            <section class="panel plate plate-v5 plate-v6 plate-v090 show-full-fu" id="plate" aria-label="全幅卦象" hidden>
               <span class="plate-seal" id="plateSeal" aria-hidden="true">六爻<br>书房</span>
               <span class="plate-flash" id="plateFlash" aria-hidden="true"></span>
               <div class="plate-layout">
                 <div class="plate-main-sheet">
                   <div class="plate-top-bar">
                     <div class="plate-top-title">
-                      <h2 class="plate-page-h">全幅卦象</h2>
-                      <p class="plate-solar-sub" id="v090PlateSolarSub">—</p>
+                      <div class="v100-plate-title-row">
+                        <h2 class="plate-page-h" id="v100PlateQuestion">未填写</h2>
+                        <span class="v100-pill v100-cat-pill" id="v100PlateCat">未分类</span>
+                        <span class="v100-pill v100-gender-pill" id="v100PlateGender" hidden></span>
+                      </div>
+                      <p class="plate-solar-sub" id="v090PlateSolarSub">北京时间 — · 农历 —</p>
                       <span class="sr-only" id="plateName">—</span>
                       <span class="sr-only" id="plateSub">—</span>
                       <span class="sr-only" id="plateSummaryTag"></span>
                     </div>
                     <div class="plate-top-actions">
-                      <button type="button" class="btn btn-sm" id="plateReturnCast">返回起卦</button>
+                      <button type="button" class="btn btn-sm v100-pill" id="v100EditPlateInfo">填写卦象信息</button>
+                      <button type="button" class="btn btn-sm v100-pill" id="v100ToggleFullFu" aria-pressed="true">仅显缺失伏神</button>
+                      <button type="button" class="btn btn-sm v100-pill" id="v100DrawToggle" aria-pressed="false">画线标注</button>
+                      <button type="button" class="btn btn-sm v100-pill" id="plateReturnCast">返回起卦</button>
                       <button type="button" class="btn-ink-solid btn-sm" id="saveCase">存入卦例</button>
                     </div>
                   </div>
 
+                  <div class="plate-draw-stage" id="plateDrawStage">
                   <header class="plate-head plate-head6">
+                    <div class="ph6-stars plate-stars-top" id="starListWrap" hidden>
+                      <span class="side-card-title plate-stars-k">星煞</span>
+                      <div class="ph6-stars-v" id="starRows"></div>
+                      <button type="button" class="star-more-toggle" id="v090StarMoreBtn">展开其余星煞 ›</button>
+                    </div>
                     <div class="ph6-pillars-card">
                       <div class="plate-pillars-grid" id="platePillarsGrid"></div>
                       <div class="xun-highlight" id="plateXunHighlight">旬空 —</div>
                     </div>
                     <div class="plate-hex-pair" id="v090PlateHexPair">
-                      <div class="php-item"><strong id="v090BenTitle">—</strong><span id="v090BenSub">本卦</span></div>
-                      <div class="php-item"><strong id="v090BianTitle">—</strong><span id="v090BianSub">变卦</span></div>
+                      <div class="php-item php-fu"><strong id="v090FuTitle">—</strong><span id="v090FuSub">伏卦</span></div>
+                      <div class="php-item php-ben"><strong id="v090BenTitle">—</strong><span id="v090BenSub">本卦</span></div>
+                      <div class="php-item php-bian"><strong id="v090BianTitle">—</strong><span id="v090BianSub">变卦</span></div>
                     </div>
                     <div class="sr-only" aria-hidden="true">
                       <span id="plateTime">—</span><span id="platePillars">—</span>
@@ -668,24 +709,21 @@
                   </header>
 
                   <div class="plate-table-scroll" tabindex="0" aria-label="本卦与变卦六爻，可横向滚动"><div class="plate6" role="table" aria-label="本卦与变卦六爻" id="plateTable">
-                    <div class="plate6-head" role="row">
+                    <div class="plate6-head" role="row" hidden>
                       <span class="p6-pos" role="columnheader">爻位</span>
+                      <span class="p6-fu-col" role="columnheader" id="plateFuHead">伏卦</span>
                       <span class="p6-beast" role="columnheader">六神</span>
-                      <span class="p6-col p6-head-split" role="columnheader"><span>本卦纳甲</span><span>本卦爻</span></span>
-                      <span class="p6-beast p6-movecol" role="columnheader">世应动</span>
-                      <span class="p6-col p6-head-split is-bian" role="columnheader"><span>变卦爻</span><span>变卦纳甲</span></span>
+                      <span class="p6-col p6-head-split" role="columnheader"><span>本卦爻</span><span>本卦纳甲 · 世应动</span></span>
+                      <span class="p6-beast p6-movecol" role="columnheader">变</span>
+                      <span class="p6-col p6-head-split is-bian" role="columnheader"><span>变卦爻 · 变卦纳甲</span></span>
                     </div>
                     <div class="plate6-rows" id="plateTableRows" role="rowgroup"></div>
                   </div></div>
+                  </div>
                   <p class="plate-note" id="plateNote">尚未起卦</p>
                 </div>
 
-                <aside class="plate-side-sheet" aria-label="神煞与学习标注">
-                  <div class="ph6-stars plate-side-card" id="starListWrap" hidden>
-                    <h3 class="side-card-title">神煞</h3>
-                    <div class="ph6-stars-v" id="starRows"></div>
-                    <button type="button" class="star-more-toggle" id="v090StarMoreBtn">展开其余神煞 ›</button>
-                  </div>
+                <aside class="plate-side-sheet" aria-label="学习标注">
                   <div class="plate-side-card plate-note-card">
                     <h3 class="side-card-title">学习标注</h3>
                     <p class="side-fushen-hint" id="v090FuShenHint">静观月日建与动变生克</p>
@@ -739,14 +777,13 @@
           <div>
             <span class="kicker">设置</span>
             <h1>设置</h1>
-            <p class="sub">主题、背景、字体、数据备份与资料</p>
+            <p class="sub">主题、阅读、存储与局域网共享</p>
           </div>
-          <div class="view-head-side">本机存储<br>App <span class="num">v0.9.1</span></div>
+          <div class="view-head-side">本机存储<br>App <span class="num">v1.0.0</span></div>
         </div>
         <nav class="settings-shortcuts" aria-label="设置页定位">
-          <button type="button" class="btn btn-sm" data-setting-jump="setThemeTitle">主题</button>
-          <button type="button" class="btn btn-sm" data-setting-jump="setFontTitle">字体</button>
-          <button type="button" class="btn btn-sm" data-setting-jump="setBgTitle">背景</button>
+          <button type="button" class="btn btn-sm v100-pill" data-setting-jump="setThemeTitle">主题</button>
+          <button type="button" class="btn btn-sm v100-pill" data-setting-jump="setFontTitle">阅读设置</button>
           <button type="button" class="btn btn-sm" data-setting-jump="setSyncTitle">备份</button>
           <button type="button" class="btn btn-sm" data-setting-jump="setUpdateTitle">版本与资料</button>
         </nav>
@@ -791,10 +828,14 @@
                   <span class="theme-desc">夜间护眼 · 玄墨底色 · 暖灯金与朱砂点睛</span>
                 </button>
               </div>
+              <div class="font-row" style="justify-content:flex-start;margin-top:12px;gap:14px;flex-wrap:wrap">
+                <button class="switch" id="motionToggle" aria-pressed="false"><span class="switch-track" aria-hidden="true"></span><span>减弱动效</span></button>
+              </div>
             </section>
 
             <section class="panel set-block" aria-labelledby="setFontTitle">
-              <div class="set-head"><h2 id="setFontTitle">阅读字体</h2><p>与阅读器实时同步</p></div>
+              <div class="set-head"><h2 id="setFontTitle">阅读设置</h2><p>字体、字号与阅读模式实时同步</p></div>
+              <span class="sr-only" id="setReadTitle">阅读器</span>
               <div class="font-controls">
                 <div class="seg font-seg" role="group" aria-label="设置阅读字体">
                   <button data-set-font="fang" aria-pressed="true">仿宋</button>
@@ -812,15 +853,12 @@
                 <span class="fs-k">样张 · 系辞上传</span>
                 <p>易与天地准，故能弥纶天地之道。仰以观于天文，俯以察于地理。</p>
               </div>
-            </section>
-
-            <section class="panel set-block" aria-labelledby="setReadTitle">
-              <div class="set-head"><h2 id="setReadTitle">阅读器</h2><p>文本与 PDF 双模式</p></div>
+              <div class="v100-set-divider"></div>
               <div class="device"><span class="device-mark" aria-hidden="true">PDF</span><div class="device-info"><div class="device-name">PDF / 书页原件</div><div class="device-meta">应用内直接阅读，文件保留在本机</div></div><span class="device-state online">可用</span></div>
-              <div class="device"><span class="device-mark" aria-hidden="true">TXT</span><div class="device-info"><div class="device-name">纯纸双页排版</div><div class="device-meta">朱雀仿宋 / 宋体 / 楷体 / 黑体四档 · 划线与批注</div></div><span class="device-state online">可用</span></div>
+              <div class="device"><span class="device-mark" aria-hidden="true">TXT</span><div class="device-info"><div class="device-name">全屏双页排版</div><div class="device-meta">朱雀仿宋 / 宋体 / 楷体 / 黑体四档 · 划词高亮与书签</div></div><span class="device-state online">可用</span></div>
               <div class="sync-actions">
-                <button class="btn btn-sm" id="settingsOpenReader" data-route="reader">打开阅读器</button>
-                <button class="btn btn-sm" id="settingsOpenPdf">打开 PDF</button>
+                <button class="btn btn-sm v100-pill" id="settingsOpenReader" data-route="reader">打开阅读器</button>
+                <button class="btn btn-sm v100-pill" id="settingsOpenPdf">打开 PDF</button>
               </div>
             </section>
 
@@ -837,42 +875,6 @@
           </div>
 
           <div class="set-col">
-            <section class="panel set-block" aria-labelledby="setBgTitle">
-              <div class="set-head"><h2 id="setBgTitle">背景与氛围</h2><p>阅读正文区永不叠加杂色遮挡</p></div>
-              <div class="preset-row" role="group" aria-label="背景预设">
-                <button class="preset-btn" data-preset="theme" aria-pressed="true">主题默认</button>
-                <button class="preset-btn" data-preset="paper" aria-pressed="false">宣纸纹</button>
-                <button class="preset-btn" data-preset="mist" aria-pressed="false">晨雾</button>
-                <button class="preset-btn" data-preset="ink" aria-pressed="false">淡墨</button>
-                <button class="preset-btn" data-preset="wash" aria-pressed="false">水墨晕</button>
-              </div>
-              <div class="dropzone" id="bgDrop" tabindex="0" role="button" aria-describedby="bgDropNote">
-                <svg aria-hidden="true"><use href="#i-upload"/></svg>
-                <span><span class="dz-k">拖入图片 / GIF / 视频，或点击选择</span><span class="dz-s" id="bgDropNote">2MB 以内图片将自动保留到本地设置</span></span>
-                <input type="file" id="bgFile" accept="image/*,video/*" tabindex="-1" aria-label="上传背景文件">
-              </div>
-              <div class="upload-row">
-                <span class="file-name" id="bgFileName">未选择文件</span>
-                <button class="btn btn-ghost btn-sm" id="bgFileClear" hidden>移除</button>
-                <span class="bg-file-meta" id="bgFileMeta"></span>
-              </div>
-              <div class="opacity-row">
-                <label for="bgOpacity">氛围浓度</label>
-                <input type="range" id="bgOpacity" min="0" max="100" step="1" value="100" aria-label="背景不透明度">
-                <span class="opacity-val" id="bgOpacityVal">100%</span>
-              </div>
-              <div class="bg-preview" id="bgPreview" aria-hidden="true">
-                <span class="p-ambient"></span><span class="p-media" id="bgPreviewMedia"></span><span class="p-veil"></span>
-                <span class="p-read"><svg width="11" height="11" aria-hidden="true" style="stroke:currentColor;fill:none;stroke-width:1.5"><use href="#i-reader"/></svg>阅读页纯净纸底</span>
-                <span class="p-label" id="bgPreviewLabel">主题默认背景</span>
-              </div>
-              <div class="font-row" style="justify-content:space-between;margin-top:12px;gap:10px;flex-wrap:wrap">
-                <button class="switch" id="bgToggle" aria-pressed="true"><span class="switch-track" aria-hidden="true"></span><span>背景与山水</span></button>
-                <button class="switch" id="rainToggle" aria-pressed="false"><span class="switch-track" aria-hidden="true"></span><span>江南细雨</span></button>
-                <button class="switch" id="motionToggle" aria-pressed="false"><span class="switch-track" aria-hidden="true"></span><span>减弱动效</span></button>
-              </div>
-            </section>
-
             <section class="panel set-block" aria-labelledby="setSyncTitle">
               <div class="set-head"><h2 id="setSyncTitle">数据与备份</h2><p>本机快照与加密备份</p></div>
               <div id="deviceList"></div>
@@ -886,13 +888,13 @@
             </section>
 
             <section class="panel set-block" aria-labelledby="setUpdateTitle">
-              <div class="set-head"><h2 id="setUpdateTitle">版本与更新</h2><p>当前版本 v0.9.1</p></div>
-              <div class="version-line"><span class="v">v0.9.1</span><span class="tag">Windows 桌面版</span></div>
+              <div class="set-head"><h2 id="setUpdateTitle">版本与更新</h2><p>当前版本 v1.0.0</p></div>
+              <div class="version-line"><span class="v">v1.0.0</span><span class="tag">Windows 桌面版</span></div>
               <div class="update-actions">
                 <button class="btn btn-primary btn-sm" id="checkUpdate">检查更新</button>
                 <button class="btn btn-sm" id="ghReleases">GitHub Releases</button>
               </div>
-              <p class="update-status" id="updateStatus">当前版本 v0.9.1</p>
+              <p class="update-status" id="updateStatus">当前版本 v1.0.0</p>
             </section>
           </div>
         </div>
@@ -941,40 +943,70 @@
 
 <div class="save-modal" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle" aria-hidden="true">
   <button class="cmdk-scrim" id="saveModalScrim" tabindex="-1" aria-label="关闭存入卦例弹层"></button>
-  <div class="save-modal-panel">
+  <div class="save-modal-panel v100-save-wide">
     <div class="save-modal-head">
-      <div><h2 id="saveModalTitle">存入卦例</h2><span class="sm-sub" id="saveModalSub">占问事由、分类与研判批注</span></div>
+      <div><h2 id="saveModalTitle">存入卦例</h2><span class="sm-sub" id="saveModalSub">左侧对照完整卦象 · 右侧记录吉凶、应期与断卦过程</span></div>
       <button class="icon-btn drawer-x" id="saveModalClose" aria-label="关闭弹层" title="关闭（Esc）"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
-    <div>
-      <label class="field-label" for="castQuestion">占问事由 <span class="req">必填</span></label>
-      <input type="text" id="castQuestion" placeholder="写明所测何事（如：问合作签约是否顺利）" autocomplete="off">
-    </div>
-    <div class="sm-row">
-      <div class="fld">
-        <label class="field-label" for="castCategory">分类</label>
-        <select id="castCategory"><option value="">请选择分类</option><option>财运</option><option>事业</option><option>健康</option><option>学业</option><option>感情</option><option>出行</option><option>合作</option><option>诉讼</option><option>失物</option><option>天气</option><option>求医</option><option>择日</option><option>其他</option></select>
+    <div class="v100-sm-grid">
+      <div class="v100-sm-left" id="v100SavePlatePreview" aria-label="当前卦象对照预览"></div>
+      <div class="v100-sm-right">
+        <div class="v100-sm-info-bar">
+          <div class="v100-sm-info-text">
+            <strong id="v100SmQuestionText">未填写占问事项</strong>
+            <span class="v100-pill v100-cat-pill" id="v100SmCatText">未分类</span>
+          </div>
+          <button type="button" class="btn btn-sm v100-pill" id="v100SmQuickEdit">修改事项</button>
+        </div>
+        <!-- 隐藏兼容原存卦字段（由上方“填写卦象信息”及下方吉凶/应期/断卦过程自动同步） -->
+        <div class="v100-sm-compat" id="v100SmCompat" hidden>
+          <input type="text" id="castQuestion" placeholder="写明所测何事" autocomplete="off">
+          <select id="castCategory"><option value="">请选择分类</option><option>财运</option><option>事业</option><option>健康</option><option>学业</option><option>感情</option><option>出行</option><option>合作</option><option>诉讼</option><option>失物</option><option>天气</option><option>求医</option><option>择日</option><option>其他</option></select>
+          <div id="catOtherBox" hidden><input type="text" id="castCatOther" list="catHistory" autocomplete="off"><datalist id="catHistory"></datalist></div>
+          <fieldset id="cSaveGender"><label><input type="radio" name="c-gender" value="" checked> 未填</label><label><input type="radio" name="c-gender" value="男"> 男测</label><label><input type="radio" name="c-gender" value="女"> 女测</label></fieldset>
+          <textarea id="cCastNotes" rows="2"></textarea>
+        </div>
+        <div class="v100-sm-block">
+          <label class="field-label" for="v100SmBackground">占问背景</label>
+          <textarea id="v100SmBackground" placeholder="记录事情缘由、当下处境或起卦背景（选填）…" rows="2"></textarea>
+        </div>
+        <div class="v100-sm-block">
+          <label class="field-label">吉凶判断</label>
+          <div class="v100-verdict-group" id="v100VerdictGroup" role="group" aria-label="吉凶判断">
+            <button type="button" class="v100-pill" data-verdict="吉">吉</button>
+            <button type="button" class="v100-pill" data-verdict="平">平</button>
+            <button type="button" class="v100-pill" data-verdict="凶">凶</button>
+            <button type="button" class="v100-pill is-on" data-verdict="待定">待定</button>
+          </div>
+        </div>
+        <div class="v100-sm-block">
+          <div class="v100-sm-row-head">
+            <label class="field-label">应期填写</label>
+            <div class="v100-yq-tabs" id="v100YqTabs">
+              <button type="button" data-yqm="rough" class="is-on">粗略填写</button>
+              <button type="button" data-yqm="range">日历范围</button>
+            </div>
+          </div>
+          <div id="v100YqRoughBox">
+            <input type="text" id="v100YqRough" placeholder="如：寅卯月、三日内、立秋前后…" autocomplete="off">
+          </div>
+          <div id="v100YqRangeBox" class="v100-yq-range" hidden>
+            <input type="date" id="v100YqStart" aria-label="应期开始日期">
+            <span>至</span>
+            <input type="date" id="v100YqEnd" aria-label="应期结束日期">
+          </div>
+        </div>
+        <div class="v100-sm-block v100-sm-grow">
+          <label class="field-label" for="v100SmProcess">断卦过程</label>
+          <textarea id="v100SmProcess" placeholder="一边对照左侧卦象，一边记录用神、旺衰、动变、冲合与推演思路…" rows="5"></textarea>
+        </div>
+        <p class="save-hint" id="saveHint" hidden></p>
+        <p class="sm-snap" id="saveModalSnap">盘面：— · 起卦时间 —</p>
+        <div class="save-modal-actions">
+          <button class="btn btn-ghost" id="saveModalCancel">取消</button>
+          <button class="btn btn-primary" id="saveModalConfirm">存入档案</button>
+        </div>
       </div>
-      <div class="fld save-cat-other" id="catOtherBox" hidden>
-        <label class="field-label" for="castCatOther">其他分类</label>
-        <input type="text" id="castCatOther" list="catHistory" placeholder="手填分类 · 会记住历史" autocomplete="off"><datalist id="catHistory"></datalist>
-      </div>
-    </div>
-    <fieldset class="c-save-gender" id="cSaveGender">
-      <legend>问卦人性别（可选）</legend>
-      <label><input type="radio" name="c-gender" value="" checked> 未填</label>
-      <label><input type="radio" name="c-gender" value="男"> 男测</label>
-      <label><input type="radio" name="c-gender" value="女"> 女测</label>
-    </fieldset>
-    <div class="c-cast-notes">
-      <label class="field-label" for="cCastNotes">占问笔记（自动同步盘侧所记）</label>
-      <textarea id="cCastNotes" placeholder="记下当时的判断依据与待验证之处" rows="4"></textarea>
-    </div>
-    <p class="save-hint" id="saveHint">填写占问事由后可存入卦例。</p>
-    <p class="sm-snap" id="saveModalSnap">盘面：— · 起卦时间 —</p>
-    <div class="save-modal-actions">
-      <button class="btn btn-ghost" id="saveModalCancel">取消</button>
-      <button class="btn btn-primary" id="saveModalConfirm">存入档案</button>
     </div>
   </div>
 </div>
@@ -992,7 +1024,7 @@
 <script src="data/almanac.js"></script>
 <script src="core/desktop-services.js"></script>
 <script src="core/dependency-loader.js"></script>
-<script src="core/notes-text.js"></script>
+<script src="data/books-struct-index.js"></script>
 <script src="core/app-core.js"></script>
 <script src="方案预览/c-drafts.js"></script>
 <script src="方案预览/desktop-bridge.js"></script>
@@ -1000,5 +1032,9 @@
 <script src="core/case-long-image.js"></script>
 <script src="core/form-accessibility.js"></script>
 <script src="ui/v090.js"></script>
+<script src="ui/v092.js"></script>
+<script src="ui/v095.js"></script>
+<script src="ui/v100.js"></script>
+<script src="ui/plate-draw.js"></script>
 </body>
 </html>

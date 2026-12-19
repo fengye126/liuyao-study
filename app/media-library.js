@@ -6,15 +6,26 @@ const fs = require('fs');
 const path = require('path');
 
 const CONFIG_NAME = 'media-root.json';
+let cachedIndex = null;
+let cachedIndexFile = '';
+let cachedInfo = null;
+let cachedInfoAt = 0;
+let cachedInfoRoot = '';
 
 function indexOf(renderer) {
   const file = path.join(renderer, 'data', 'media-index.js');
+  if (cachedIndex && cachedIndexFile === file) return cachedIndex;
   try {
     const src = fs.readFileSync(file, 'utf8');
     const m = src.match(/window\.MEDIA_INDEX\s*=\s*([\s\S]*);\s*$/);
     if (!m) return null;
     const data = JSON.parse(m[1]);
-    return data && Array.isArray(data.items) ? data : null;
+    if (data && Array.isArray(data.items)) {
+      cachedIndex = data;
+      cachedIndexFile = file;
+      return data;
+    }
+    return null;
   } catch (e) {
     return null;
   }
@@ -52,8 +63,12 @@ function fileSafe(root, rel) {
   return full;
 }
 
-function info(dataDir, renderer) {
+function info(dataDir, renderer, opts) {
+  const force = !!(opts && opts.force);
   const { root, updatedAt } = loadConfig(dataDir, renderer);
+  if (!force && cachedInfo && cachedInfoRoot === root && (Date.now() - cachedInfoAt) < 60000) {
+    return cachedInfo;
+  }
   const idx = indexOf(renderer);
   if (!idx) {
     return { ok: false, error: 'media-index 缺失', root, exists: fs.existsSync(root), total: 0, present: 0, missingCount: 0, missing: [], bytes: 0 };
@@ -84,7 +99,7 @@ function info(dataDir, renderer) {
   };
   const missingByKind = {};
   for (const rel of missing) missingByKind[kindOf(rel)] = (missingByKind[kindOf(rel)] || 0) + 1;
-  return {
+  const result = {
     ok: true,
     root,
     updatedAt,
@@ -96,9 +111,15 @@ function info(dataDir, renderer) {
     missingByKind,
     bytes
   };
+  cachedInfo = result;
+  cachedInfoAt = Date.now();
+  cachedInfoRoot = root;
+  return result;
 }
 
 function setRoot(dataDir, root) {
+  cachedInfo = null;
+  cachedInfoAt = 0;
   const cfg = saveConfig(dataDir, root);
   return cfg;
 }

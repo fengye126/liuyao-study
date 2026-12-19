@@ -122,12 +122,59 @@
         if (r && r.ok) { setStatus('资料已导入 · 正在重新载入'); setTimeout(function () { location.reload(); }, 400); }
       });
     });
+    function collectLiveDataJson() {
+      var snap = (window.CStorage && typeof window.CStorage.snapshot === 'function') ? window.CStorage.snapshot() : null;
+      var cases = [];
+      try {
+        var rawCases = (snap && snap.data && snap.data['liuyao.cases.v1']) || (window.CCaseJSON ? window.CCaseJSON() : localStorage.getItem('liuyao.cases.v1'));
+        cases = rawCases ? JSON.parse(rawCases) : [];
+        if (!Array.isArray(cases)) cases = [];
+      } catch (e) { cases = []; }
+      var notes = [];
+      try {
+        var rawLearn = (snap && snap.data && snap.data['liuyao-c-learning-v1']) || localStorage.getItem('liuyao-c-learning-v1');
+        var learn = rawLearn ? JSON.parse(rawLearn) : null;
+        if (learn && Array.isArray(learn.notes)) notes = notes.concat(learn.notes);
+        if (learn && Array.isArray(learn.highlights)) {
+          learn.highlights.forEach(function (h) { if (h && h.note) notes.push(h); });
+        }
+      } catch (e) {}
+      try {
+        var rawProto = (snap && snap.data && snap.data['liuyaoshu.proto.v1']) || localStorage.getItem('liuyaoshu.proto.v1');
+        var proto = rawProto ? JSON.parse(rawProto) : null;
+        if (proto && Array.isArray(proto.notes)) notes = notes.concat(proto.notes);
+      } catch (e) {}
+      return {
+        schemaVersion: 2,
+        cases: cases,
+        notes: notes,
+        bookmarks: (function () {
+          try {
+            var p = JSON.parse((snap && snap.data && snap.data['liuyaoshu.proto.v1']) || localStorage.getItem('liuyaoshu.proto.v1') || '{}');
+            return p.bookmarks || [];
+          } catch (e) { return []; }
+        })(),
+        calendar: {},
+        snapshot: snap,
+        modifiedAt: new Date().toISOString()
+      };
+    }
+
     var backupBtn = document.getElementById('deskBackup');
     if (backupBtn) backupBtn.addEventListener('click', function () {
       if (typeof desktop.backupData !== 'function') { dataState('当前版本不支持备份'); return; }
-      dataState('正在备份…');
-      desktop.backupData().then(function (r) {
-        dataState(r && r.ok ? ('已备份到 ' + r.dir + '（' + Math.round((r.bytes || 0) / 1024) + ' KB）') : ('备份失败：' + ((r && r.error) || '未知')));
+      dataState('正在同步并备份…');
+      var payload = collectLiveDataJson();
+      var saveP = typeof desktop.save === 'function' ? desktop.save('data.json', payload) : Promise.resolve(true);
+      Promise.resolve(saveP).then(function () {
+        return desktop.backupData();
+      }).then(function (r) {
+        if (r && r.ok) {
+          var kb = Math.max(1, Math.round((r.bytes || JSON.stringify(payload).length) / 1024));
+          dataState('已备份 ' + payload.cases.length + ' 条卦例 · ' + payload.notes.length + ' 条笔记到 ' + r.dir + '（' + kb + ' KB）');
+        } else {
+          dataState('备份失败：' + ((r && r.error) || '未知'));
+        }
       }).catch(function () { dataState('备份失败'); });
     });
     var restoreBtn = document.getElementById('deskRestore');
@@ -140,7 +187,16 @@
           if (!window.confirm(msg)) return;
           dataState('正在恢复…');
           desktop.restoreApply(r.path).then(function (x) {
-            if (x && x.ok) { dataState('已恢复，正在重新载入…'); setTimeout(function () { location.reload(); }, 400); }
+            if (x && x.ok) {
+              if (typeof desktop.load === 'function' && window.CStorage && typeof window.CStorage.restore === 'function') {
+                desktop.load('data.json').then(function (d) {
+                  if (d && d.snapshot) return window.CStorage.restore(d.snapshot, { confirm: false, reload: true });
+                  dataState('已恢复，正在重新载入…'); setTimeout(function () { location.reload(); }, 400);
+                }).catch(function () { setTimeout(function () { location.reload(); }, 400); });
+              } else {
+                dataState('已恢复，正在重新载入…'); setTimeout(function () { location.reload(); }, 400);
+              }
+            }
             else dataState('恢复失败：' + ((x && x.error) || '未知'));
           });
         };
@@ -158,7 +214,18 @@
       var t = document.getElementById('deskLanUrl');
       if (t && navigator.clipboard) navigator.clipboard.writeText(t.textContent || '').catch(function () {});
     });
-    refreshData(); refreshLan();
+    /* 资料、局域网与媒体库状态改为进入设置页时按需刷新，不再抢占首页冷启动 */
+    var settingsRefreshed = false;
+    function refreshSettingsCards() {
+      if (settingsRefreshed) return;
+      settingsRefreshed = true;
+      refreshData();
+      refreshLan();
+      refreshMedia();
+    }
+    if (document.documentElement.dataset.route === 'settings') {
+      refreshSettingsCards();
+    }
     function refreshMedia() {
       if (typeof desktop.mediaInfo !== 'function') return;
       desktop.mediaInfo().then(function (m) {
@@ -190,14 +257,15 @@
         if (typeof desktop.revealMediaRoot === 'function') desktop.revealMediaRoot().catch(function () {});
       });
     }
-    refreshMedia(); bindMedia();
+    bindMedia();
     (function mobileWrite() {
       if (typeof desktop.lanPushCases !== 'function') return;
       var push = function () {
+        if (document.hidden) return;
         try { if (window.CCaseSummaries) desktop.lanPushCases(window.CCaseSummaries()); } catch (e) {}
       };
-      push();
-      setInterval(push, 10000);
+      setTimeout(push, 5000);
+      setInterval(push, 30000);
     })();
     function refreshMobile() {
       if (typeof desktop.mobileList !== 'function') return;
@@ -215,10 +283,12 @@
         desktop.mobileList().then(function (items) {
           if (!items || !items.length) return;
           var n = typeof window.CMobileMerge === 'function' ? window.CMobileMerge(items) : 0;
-          items.forEach(function (it) { desktop.mobileAck(it.id).catch(function () {}); });
-          refreshMobile();
-          var el = document.getElementById('deskMobileState');
-          if (el) el.textContent = '已合并 ' + n + ' 条手机提交';
+          var ackIds = Array.isArray(window.__lastMobileMergedIds) ? window.__lastMobileMergedIds : [];
+          Promise.all(ackIds.map(function (id) { return desktop.mobileAck(id).catch(function () {}); })).then(function () {
+            refreshMobile();
+            var el = document.getElementById('deskMobileState');
+            if (el) el.textContent = n > 0 ? ('已合并 ' + n + ' 条手机提交并写入反馈记录') : '未能匹配到对应卦例，暂保留在收件箱';
+          });
         }).catch(function () {});
       });
       refreshMobile();
@@ -233,6 +303,7 @@
       return span;
     }
     function markAssetStatus() {
+      if (document.hidden || document.documentElement.dataset.route !== 'study') return;
       if (!window.desktop || typeof desktop.mediaInfo !== 'function') return;
       desktop.mediaInfo().then(function (m) {
         if (!m || !m.ok) return;
@@ -281,8 +352,25 @@
         });
       }).catch(function () {});
     }
-    setInterval(markAssetStatus, 4000);
-    setTimeout(markAssetStatus, 1200);
+    /* 仅在切到书库或设置页时按需执行，彻底移除每 4 秒一次的后台轮询扫描 */
+    var mediaWarnMounted = false;
+    var routeObserver = new MutationObserver(function () {
+      var r = document.documentElement.dataset.route;
+      if (r === 'settings') refreshSettingsCards();
+      if (r === 'study') {
+        setTimeout(markAssetStatus, 250);
+        if (!mediaWarnMounted) { mediaWarnMounted = true; setTimeout(mountMediaWarn, 300); }
+      }
+    });
+    routeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-route'] });
+    window.addEventListener('liuyao:study-data-ready', function () {
+      setTimeout(markAssetStatus, 200);
+    });
+    if (document.documentElement.dataset.route === 'study') {
+      setTimeout(markAssetStatus, 600);
+      mediaWarnMounted = true;
+      setTimeout(mountMediaWarn, 700);
+    }
 
 
     function mountMediaWarn() {
@@ -303,7 +391,6 @@
         if (studyHead) studyHead.appendChild(wrap);
       }).catch(function () {});
     }
-    mountMediaWarn();
 
 
     if (document.getElementById('deskCheckUpdate')) {
@@ -375,7 +462,7 @@
     if (APP_VER) {
       setStatus('当前版本 v' + APP_VER + ' · 点击「检查更新」查看是否有新版');
       rewriteVersions();
-      try { new MutationObserver(scheduleVersionFix).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+      setTimeout(rewriteVersions, 1200);
     }
     document.documentElement.setAttribute('data-desktop-version', APP_VER);
     setTimeout(mountCards, 900);

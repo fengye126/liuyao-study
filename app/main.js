@@ -7,7 +7,14 @@ const lan = require('./lan');
 const mediaLib = require('./media-library');
 const mobileInbox = require('./mobile-inbox');
 const pdfView = require('./pdf-view');
+const booksStore = require('./books-store');
 const { resolveLocalBookHref } = require('./library-paths');
+
+/* 防止重复双击开出多个实例占用双倍内存 */
+const gotSingleLock = app.requestSingleInstanceLock();
+if (!gotSingleLock) {
+  app.quit();
+}
 
 const isDev = !app.isPackaged;
 const DATA_DIR = path.join(app.getPath('appData'), '六爻书房');
@@ -208,6 +215,7 @@ async function importData(win) {
     tmp.push([t, dst]);
   }
   for (const [t, dst] of tmp) fs.renameSync(t, dst);
+  booksStore.invalidateCache();
   if (win) win.webContents.reload();
   return { ok: true, imported: importedStatus() };
 }
@@ -260,15 +268,30 @@ function createWindow() {
   const height = Math.max(600, Math.min(920, Math.round(area.height * 0.94)));
   const win = new BrowserWindow({
     width, height, minWidth: 900, minHeight: 600, center: true,
+    show: false,
     backgroundColor: '#F4F7F6', autoHideMenuBar: true, title: '六爻书房',
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#F4F7F6', symbolColor: '#2B3B3E', height: 60 },
+    titleBarOverlay: { color: '#00000000', symbolColor: '#2B3B3E', height: 54 },
     icon: path.join(RENDERER, 'brand-icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false }
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      spellcheck: false
+    }
   });
   mainWindow = win;
   Menu.setApplicationMenu(null);
   win.center();
+  let shown = false;
+  const showOnce = () => {
+    if (shown || win.isDestroyed()) return;
+    shown = true;
+    win.show();
+  };
+  win.once('ready-to-show', showOnce);
+  setTimeout(showOnce, 1200);
   win.loadFile(path.join(RENDERER, 'index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url);
@@ -285,16 +308,16 @@ ipcMain.handle('window:theme', (event, theme) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (!win || typeof win.setTitleBarOverlay !== 'function') return false;
   const map = {
-    mist:  { color: '#F4F7F6', symbolColor: '#2B3B3E' },
-    rain:  { color: '#F4EFE6', symbolColor: '#3A342D' },
-    ink:   { color: '#EAEEED', symbolColor: '#223336' },
-    night: { color: '#171D21', symbolColor: '#D4CFC5' }
+    mist:  { color: '#00000000', symbolColor: '#2B3B3E' },
+    rain:  { color: '#00000000', symbolColor: '#3A342D' },
+    ink:   { color: '#00000000', symbolColor: '#223336' },
+    night: { color: '#00000000', symbolColor: '#D4CFC5' }
   };
   const cfg = map[theme] || map.mist;
   win.setTitleBarOverlay({
     color: cfg.color,
     symbolColor: cfg.symbolColor,
-    height: 60
+    height: 54
   });
   return true;
 });
@@ -332,8 +355,13 @@ ipcMain.handle('lan:audit', () => lanAudit());
 ipcMain.on('media:rootSync', (e) => {
   try { e.returnValue = mediaLib.loadConfig(DATA_DIR, RENDERER).root; } catch (err) { e.returnValue = ''; }
 });
+ipcMain.handle('media:root', () => {
+  try { return mediaLib.loadConfig(DATA_DIR, RENDERER).root; } catch (err) { return ''; }
+});
+ipcMain.handle('books:keys', () => booksStore.getKeys(USER_DATA, RENDERER));
+ipcMain.handle('books:get', (_e, key) => booksStore.getBookText(USER_DATA, RENDERER, String(key || '')));
 ipcMain.handle('media:info', () => mediaLib.info(DATA_DIR, RENDERER));
-ipcMain.handle('media:scan', () => mediaLib.info(DATA_DIR, RENDERER));
+ipcMain.handle('media:scan', () => mediaLib.info(DATA_DIR, RENDERER, { force: true }));
 ipcMain.handle('media:chooseRoot', async (e) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const r = await dialog.showOpenDialog(win, { title: '选择媒体库文件夹', properties: ['openDirectory', 'createDirectory'] });
@@ -429,11 +457,21 @@ app.whenReady().then(() => {
       cb({ path: p });
     } catch (e) { cb({ path: req.url }); }
   });
-  writeJsonAtomic('config.json', readJson('config.json', { theme: 'paper', background: null, font: 'song', fontSize: 18, schemaVersion: 1 }));
-  writeJsonAtomic('data.json', readJson('data.json', { schemaVersion: 1, cases: [], notes: [], bookmarks: [], calendar: {}, modifiedAt: new Date().toISOString() }));
+  if (!fs.existsSync(path.join(DATA_DIR, 'config.json'))) {
+    writeJsonAtomic('config.json', { theme: 'paper', background: null, font: 'song', fontSize: 18, schemaVersion: 1 });
+  }
+  if (!fs.existsSync(path.join(DATA_DIR, 'data.json'))) {
+    writeJsonAtomic('data.json', { schemaVersion: 1, cases: [], notes: [], bookmarks: [], calendar: {}, modifiedAt: new Date().toISOString() });
+  }
   createWindow();
-  startLan();
-  setTimeout(() => checkForUpdates({ silent: true }), 5000);
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+  setTimeout(() => { startLan().catch(() => {}); }, 3500);
+  setTimeout(() => checkForUpdates({ silent: true }), 12000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 

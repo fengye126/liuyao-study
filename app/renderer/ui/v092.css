@@ -1,0 +1,1467 @@
+/* ==========================================================================
+   六爻书房 v0.92 全面视觉、交互与缺陷精修层（严格保留 v0.91 全部功能修复）
+   第 1 段：全局变量补全（修复静爻隐身）+ 对比度体系 + 贴边顶栏 + 苹果式 Dock 侧栏
+   ========================================================================== */
+
+:root,
+html[data-theme="mist"] {
+  --yao-color: #1F2D2A;
+  --yao-h: 3px;
+  --ink: #16211F;
+  --ink-2: #3A4B47;
+  --ink-3: #576864;
+  --card-rim: rgba(28, 46, 42, 0.14);
+  --line: rgba(28, 46, 42, 0.16);
+  --line-subtle: rgba(28, 46, 42, 0.09);
+  --surface: rgba(252, 253, 252, 0.88);
+  --surface-2: rgba(239, 244, 242, 0.92);
+  --shadow-card: 0 6px 24px rgba(20, 35, 32, 0.06), 0 1px 3px rgba(20, 35, 32, 0.05);
+  --shadow-lift: 0 14px 34px rgba(20, 35, 32, 0.11), 0 2px 6px rgba(20, 35, 32, 0.06);
+  --dock-bg: rgba(252, 254, 253, 0.84);
+  --dock-border: rgba(26, 46, 42, 0.13);
+}
+
+html[data-theme="rain"] {
+  --yao-color: #242620;
+  --yao-h: 3px;
+  --ink: #1D211B;
+  --ink-2: #444B41;
+  --ink-3: #636B60;
+  --card-rim: rgba(54, 52, 38, 0.16);
+  --line: rgba(54, 52, 38, 0.18);
+  --surface: rgba(253, 250, 243, 0.9);
+  --surface-2: rgba(244, 239, 228, 0.92);
+  --dock-bg: rgba(253, 250, 243, 0.86);
+  --dock-border: rgba(54, 52, 38, 0.15);
+}
+
+html[data-theme="ink"] {
+  --yao-color: #162220;
+  --yao-h: 3px;
+  --ink: #131E1C;
+  --ink-2: #354642;
+  --ink-3: #51635F;
+  --card-rim: rgba(22, 42, 38, 0.15);
+  --line: rgba(22, 42, 38, 0.17);
+  --surface: rgba(251, 253, 252, 0.9);
+  --surface-2: rgba(235, 241, 239, 0.92);
+  --dock-bg: rgba(250, 253, 252, 0.86);
+  --dock-border: rgba(22, 42, 38, 0.15);
+}
+
+html[data-theme="night"] {
+  --yao-color: #E2DDD0;
+  --yao-h: 3px;
+  --ink: #ECE8DD;
+  --ink-2: #BEB9AC;
+  --ink-3: #959489;
+  --solid-btn-bg: #365750;
+  --solid-btn-ink: #F5F2E8;
+  --card-rim: rgba(230, 224, 208, 0.14);
+  --line: rgba(230, 224, 208, 0.16);
+  --line-subtle: rgba(230, 224, 208, 0.09);
+  --surface: rgba(26, 33, 35, 0.9);
+  --surface-2: rgba(34, 43, 45, 0.92);
+  --paper-pure: #212A2C;
+  --dock-bg: rgba(26, 34, 36, 0.86);
+  --dock-border: rgba(230, 224, 208, 0.14);
+}
+
+/* 轻微雾纱衬底：让浅色功能板块和背景界限更清透明确 */
+html.ui-v090 .bg-scrim {
+  background: radial-gradient(ellipse at 50% 35%, rgba(234, 240, 238, 0.24), rgba(222, 231, 228, 0.42)) !important;
+}
+html[data-theme="night"].ui-v090 .bg-scrim {
+  background: radial-gradient(ellipse at 50% 35%, rgba(12, 16, 17, 0.35), rgba(10, 14, 15, 0.62)) !important;
+}
+
+/* ========= 顶栏重构：贴齐屏幕最左上角，全宽通栏充分利用空间 ========= */
+html.ui-v090 .app { position: relative; }
+html.ui-v090 .shell { position: relative; padding-top: 54px !important; }
+html.ui-v090 .topbar {
+  position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; z-index: 80 !important;
+  width: 100% !important; max-width: none !important; margin: 0 !important;
+  height: 54px; flex: 0 0 54px;
+  padding: 0 18px 0 16px !important;
+  gap: 12px;
+  border-bottom: 1px solid var(--line-subtle);
+  background: linear-gradient(180deg, rgba(252, 254, 253, 0.78), rgba(252, 254, 253, 0.42));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+html[data-theme="night"].ui-v090 .topbar {
+  background: linear-gradient(180deg, rgba(20, 26, 28, 0.82), rgba(20, 26, 28, 0.46));
+}
+html.ui-electron.ui-v090 .topbar { padding-right: 146px !important; }
+html.ui-v090 .ui-brand { margin-left: 0 !important; padding: 4px 8px 4px 2px; border-radius: 8px; transition: background .18s; }
+html.ui-v090 .ui-brand:hover { background: var(--surface-2); }
+html.ui-v090 .palette-btn {
+  height: 32px; padding: 0 10px 0 12px; border-radius: 99px;
+  background: var(--surface); border: 1px solid var(--card-rim);
+  color: var(--ink-2); box-shadow: 0 2px 8px rgba(20, 35, 32, 0.05);
+  transition: transform .18s ease, border-color .18s, box-shadow .18s;
+}
+html.ui-v090 .palette-btn:hover {
+  border-color: var(--accent); color: var(--ink);
+  box-shadow: 0 4px 12px rgba(20, 35, 32, 0.09);
+  transform: translateY(-1px);
+}
+
+/* ========= 苹果式 Dock 侧栏：严格居中 + 清除残留竖线 + 悬停优雅展字不抖正文 ========= */
+html.ui-v090 .rail {
+  position: relative; z-index: 60;
+  width: 68px !important; flex: 0 0 68px !important;
+  padding: 66px 0 20px !important;
+  border-right: none !important;
+  display: flex; flex-direction: column; align-items: center;
+  overflow: visible !important;
+}
+html.ui-v090 .rail-nav {
+  position: sticky; top: 74px;
+  width: 54px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+  padding: 9px 6px !important;
+  border-radius: 18px !important;
+  background: var(--dock-bg) !important;
+  border: 1px solid var(--dock-border) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 10px 28px rgba(18, 34, 30, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, padding 0.26s ease;
+  overflow: hidden;
+  align-self: flex-start;
+  margin-left: 7px;
+}
+html.ui-v090 .rail-nav:hover,
+html.ui-v090 .rail-nav:focus-within {
+  width: 146px;
+  padding: 9px 9px !important;
+  box-shadow: 0 16px 38px rgba(18, 34, 30, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.82) !important;
+}
+html.ui-v090 .rail .nav-btn,
+html.ui-v090 .rail-nav .nav-btn {
+  position: relative;
+  width: 100% !important; height: 42px !important;
+  margin: 0 !important; padding: 0 7px !important;
+  border-radius: 12px !important;
+  display: flex !important; align-items: center !important; justify-content: flex-start !important;
+  gap: 11px !important;
+  background: transparent; border: 1px solid transparent;
+  color: var(--ink-2);
+  transition: background-color 0.2s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+/* 彻底消灭旧版 components.css 残留的 2px 压脸黑竖线 */
+html.ui-v090 .rail .nav-btn::before,
+html.ui-v090 .rail-nav .nav-btn::before {
+  display: none !important; content: none !important; width: 0 !important;
+}
+html.ui-v090 .rail-nav .nav-ink-ico {
+  width: 26px !important; height: 26px !important; flex: 0 0 26px !important;
+  margin: 0 !important;
+  transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+}
+html.ui-v090 .rail-nav .nav-btn:hover {
+  background: var(--surface-2) !important;
+  color: var(--ink) !important;
+  transform: translateX(2px) scale(1.03);
+}
+html.ui-v090 .rail-nav .nav-btn:hover .nav-ink-ico {
+  transform: scale(1.18) translateY(-1px);
+  filter: drop-shadow(0 3px 6px rgba(24, 46, 40, 0.22));
+}
+html.ui-v090 .rail-nav .nav-btn.is-dock-near .nav-ink-ico {
+  transform: scale(1.08);
+}
+html.ui-v090 .rail-nav .nav-btn[aria-current="page"] {
+  background: var(--paper-pure) !important;
+  border-color: var(--card-rim) !important;
+  color: var(--ink) !important;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(18, 34, 30, 0.09) !important;
+}
+html.ui-v090 .rail-nav .nav-btn[aria-current="page"]::after {
+  content: ""; position: absolute; top: 6px; left: 29px; right: auto !important;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--seal); box-shadow: 0 0 0 2px var(--paper-pure);
+}
+html.ui-v090 .rail-nav .nav-text {
+  position: static !important; left: auto !important;
+  padding: 0 !important; border: none !important; background: none !important; box-shadow: none !important;
+  font-size: 13px !important; letter-spacing: 0.04em; white-space: nowrap;
+  color: inherit !important;
+  opacity: 0; transform: translateX(-6px);
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+html.ui-v090 .rail-nav:hover .nav-text,
+html.ui-v090 .rail-nav:focus-within .nav-text {
+  opacity: 1 !important; transform: translateX(0);
+}
+
+/* ==========================================================================
+   第 2 段：首页背景活体点缀动画（竹影、双燕、水波）+ 灵动苹果光影 Bento 卡片
+   ========================================================================== */
+
+.bg-live-art {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+  color: #2B423D;
+}
+html[data-theme="night"] .bg-live-art { color: #90ABA3; opacity: 0.55; }
+
+.live-bamboo {
+  position: absolute; top: -8px; left: 48px; width: 340px; height: 260px;
+  transform-origin: 0% 0%;
+  opacity: 0.85;
+}
+.bamboo-sway-a {
+  transform-origin: 18px 0px;
+  animation: v92BambooSwayA 11s ease-in-out infinite;
+}
+.bamboo-sway-b {
+  transform-origin: 90px 0px;
+  animation: v92BambooSwayB 14s ease-in-out infinite;
+}
+@keyframes v92BambooSwayA {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  50% { transform: rotate(2.6deg) translate3d(4px, 2px, 0); }
+}
+@keyframes v92BambooSwayB {
+  0%, 100% { transform: rotate(0deg) translate3d(0, 0, 0); }
+  45% { transform: rotate(-2.1deg) translate3d(-3px, 2px, 0); }
+}
+
+.live-swallows {
+  position: absolute; top: 82px; right: 120px; width: 280px; height: 90px;
+}
+.live-swallows .swallow {
+  position: absolute; width: 28px; height: 14px; opacity: 0;
+}
+.live-swallows .sw-1 {
+  top: 20px; right: 24px;
+  animation: v92SwallowGlide1 22s ease-in-out infinite;
+}
+.live-swallows .sw-2 {
+  top: 38px; right: 64px; width: 21px;
+  animation: v92SwallowGlide2 22s ease-in-out 1.4s infinite;
+}
+@keyframes v92SwallowGlide1 {
+  0%, 12% { opacity: 0; transform: translate3d(55px, 14px, 0) scale(0.86) rotate(-4deg); }
+  26%, 68% { opacity: 0.34; }
+  88%, 100% { opacity: 0; transform: translate3d(-115px, -22px, 0) scale(1.02) rotate(3deg); }
+}
+@keyframes v92SwallowGlide2 {
+  0%, 12% { opacity: 0; transform: translate3d(46px, 18px, 0) scale(0.82) rotate(-5deg); }
+  28%, 68% { opacity: 0.24; }
+  88%, 100% { opacity: 0; transform: translate3d(-102px, -16px, 0) scale(0.96) rotate(2deg); }
+}
+
+.live-ripples {
+  position: absolute; right: 90px; bottom: 54px; width: 280px; height: 96px;
+}
+.live-ripples .ripple-ring {
+  position: absolute; left: 50%; top: 50%;
+  width: 90px; height: 24px; margin: -12px 0 0 -45px;
+  border-radius: 50%;
+  border: 1.2px solid currentColor;
+  opacity: 0;
+  animation: v92WaterRipple 7.5s ease-out infinite;
+}
+.live-ripples .r2 { animation-delay: 2.5s; left: 36%; top: 62%; }
+.live-ripples .r3 { animation-delay: 5s; left: 66%; top: 44%; }
+@keyframes v92WaterRipple {
+  0% { transform: scale(0.45); opacity: 0; }
+  18% { opacity: 0.22; }
+  100% { transform: scale(2.55); opacity: 0; }
+}
+
+/* 尊重减弱动效开关 & 沉浸阅读时暂停背景动效 */
+html.reduce-motion .bg-live-art *,
+html.v092-reading .bg-live-art * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .bg-live-art * { animation: none !important; }
+}
+
+/* 首页 Bento 卡片：苹果级层次感 + 光晕扫边 + 各自器物微交互 */
+html.ui-v090 #view-home .bento-card {
+  position: relative; overflow: hidden;
+  background: var(--surface) !important;
+  border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-card) !important;
+  backdrop-filter: blur(14px) saturate(125%);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.24s ease !important;
+}
+html.ui-v090 #view-home .bento-card::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  opacity: 0; transition: opacity 0.28s ease;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.55), transparent 65%);
+}
+html[data-theme="night"].ui-v090 #view-home .bento-card::before {
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(160, 210, 195, 0.14), transparent 65%);
+}
+html.ui-v090 #view-home .bento-card:hover {
+  transform: translateY(-4px) !important;
+  border-color: rgba(41, 66, 61, 0.26) !important;
+  box-shadow: var(--shadow-lift) !important;
+}
+html.ui-v090 #view-home .bento-card:hover::before { opacity: 1; }
+
+/* 起卦大卡：铜钱呼吸与悬停微转 + 水波 */
+html.ui-v090 #view-home .bento-cast .cast-coin-art,
+html.ui-v090 #view-home .bento-cast img[src*="prop-coin"] {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+  animation: v92CoinFloat 6.5s ease-in-out infinite;
+}
+html.ui-v090 #view-home .bento-cast:hover img[src*="prop-coin"] {
+  transform: translateY(-6px) rotate(12deg) scale(1.05);
+  filter: drop-shadow(0 12px 18px rgba(40, 56, 52, 0.2));
+}
+@keyframes v92CoinFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* 听课卡：声波轻呼吸 */
+html.ui-v090 #view-home .bento-listen img[src*="prop-wave"] {
+  transition: transform 0.35s ease, filter 0.35s ease;
+}
+html.ui-v090 #view-home .bento-listen:hover img[src*="prop-wave"] {
+  transform: scale(1.045, 1.09);
+  filter: contrast(1.08);
+}
+
+/* 续读卡：换用蓝布线装书图，悬停轻抽翘角 */
+html.ui-v090 #view-home .bento-read .home-book-cover,
+html.ui-v090 #view-home .bento-read img[src*="prop-book"],
+html.ui-v090 #view-home .bento-read img[src*="book-cover-blue"] {
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+  transform-origin: left center;
+}
+html.ui-v090 #view-home .bento-read:hover .home-book-cover,
+html.ui-v090 #view-home .bento-read:hover img[src*="prop-book"],
+html.ui-v090 #view-home .bento-read:hover img[src*="book-cover-blue"] {
+  transform: translateY(-4px) rotate(-3.5deg) scale(1.05);
+}
+
+/* 减少动态效果时停用首页浮动 */
+html.reduce-motion #view-home .bento-cast img[src*="prop-coin"] { animation: none !important; }
+
+/* ==========================================================================
+   第 3 段：学习空间纯净书架 + Codex 蓝布线装封面 + 高对比分类槽与四大派系书阁
+   ========================================================================== */
+
+/* 1. 书籍板块彻底清走录音课程、卦例讲解图、视频课程，不再把藏书压在下面 */
+html.ui-v090 #paneBooks .study-overview-bento { display: none !important; }
+
+/* 2. 学习空间顶栏与主分区标签拉高对比度 */
+html.ui-v090 #view-study .study-bar-head {
+  padding: 10px 16px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--card-rim);
+  box-shadow: var(--shadow-card); margin-bottom: 14px;
+}
+html.ui-v090 #view-study .media-tabs {
+  background: var(--surface-2); border: 1px solid var(--card-rim);
+  padding: 3px; border-radius: 99px; gap: 4px;
+}
+html.ui-v090 #view-study .media-tabs button {
+  color: var(--ink-2) !important; font-weight: 500;
+  border-radius: 99px; padding: 6px 14px;
+  transition: background .2s ease, color .2s ease, box-shadow .2s ease;
+}
+html.ui-v090 #view-study .media-tabs button[aria-selected="true"] {
+  background: var(--solid-btn-bg) !important; color: var(--solid-btn-ink) !important;
+  box-shadow: 0 3px 10px rgba(24, 46, 42, 0.22);
+}
+html.ui-v090 #view-study .media-tabs button[aria-selected="true"] .media-n,
+html.ui-v090 #view-study .study-cat-strip .filters .filter[aria-pressed="true"] .n,
+html.ui-v090 #view-study .study-cat-strip .filters .filter[aria-pressed="true"] span,
+html.ui-v090 .seg button[aria-pressed="true"],
+html.ui-v090 .seg button[aria-pressed="true"] *,
+html.ui-v090 .rv5-seg button[aria-pressed="true"],
+html.ui-v090 .rv5-seg button[aria-pressed="true"] *,
+html.ui-v090 .manual-list button[aria-pressed="true"],
+html.ui-v090 .manual-list button[aria-pressed="true"] *,
+html.ui-v090 .manual-row button[aria-pressed="true"],
+html.ui-v090 .manual-row button[aria-pressed="true"] * {
+  color: #F7FAF9 !important;
+}
+
+/* 3. 书架四分类栏：高对比苹果分段胶囊槽（彻底消灭白底淡字分不清） */
+html.ui-v090 #view-study .study-cat-strip {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  padding: 10px 14px; margin-bottom: 16px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--card-rim);
+  box-shadow: var(--shadow-card);
+}
+html.ui-v090 #view-study .study-cat-strip .filters {
+  display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 4px; border-radius: 12px;
+  background: var(--surface-2); border: 1px solid var(--line);
+}
+html.ui-v090 #view-study .study-cat-strip .filters .filter {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px !important; border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--ink) !important; font-size: 13.5px !important; font-weight: 600 !important;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html.ui-v090 #view-study .study-cat-strip .filters .filter:hover {
+  background: rgba(255, 255, 255, 0.65) !important;
+}
+html[data-theme="night"].ui-v090 #view-study .study-cat-strip .filters .filter:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+html.ui-v090 #view-study .study-cat-strip .filters .filter[aria-pressed="true"] {
+  background: var(--solid-btn-bg) !important; color: var(--solid-btn-ink) !important;
+  border-color: var(--solid-btn-bg) !important;
+  box-shadow: 0 4px 12px rgba(20, 42, 38, 0.24) !important;
+}
+html.ui-v090 #view-study .study-cat-strip .filters .filter .n,
+html.ui-v090 #view-study .study-cat-strip .filters .filter span {
+  font-size: 11.5px; opacity: 0.82; font-weight: 500;
+}
+html.ui-v090 #view-study #v090ScrollToShelf {
+  color: var(--ink) !important; font-weight: 600; font-size: 12.5px;
+  padding: 6px 12px; border-radius: 99px;
+  background: var(--surface-2); border: 1px solid var(--card-rim);
+}
+
+/* 4. 精选案头书架：去掉割裂远山背景贴片 + 取消斜书 + 换装 Codex 真蓝布线装封面 */
+html.ui-v090 #view-study .study-desk-showcase {
+  position: relative !important; height: auto !important; min-height: 0 !important;
+  padding: 18px 24px 20px !important; margin-bottom: 18px !important;
+  border-radius: 16px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-card) !important;
+  backdrop-filter: blur(14px);
+  overflow: visible !important;
+}
+html.ui-v090 #view-study .showcase-mountains,
+html.ui-v090 #view-study .showcase-desk-ledge,
+html.ui-v090 #view-study .showcase-page-stack { display: none !important; }
+
+html.ui-v090 #view-study .showcase-shelf-rail {
+  position: relative !important; inset: auto !important; bottom: auto !important;
+  width: 100% !important; height: auto !important;
+  display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 20px !important; align-items: end !important; justify-items: center !important;
+  padding: 6px 4px 2px !important;
+}
+html.ui-v090 #view-study .showcase-book,
+html.ui-v090 #view-study .showcase-book.is-leaning {
+  position: relative !important;
+  width: 118px !important; height: 182px !important; max-width: 100% !important;
+  margin: 0 !important; padding: 0 !important; border: none !important; border-radius: 4px 6px 6px 4px !important;
+  background: #1B2C42 url("assets/v090/book-cover-blue.png") center / 100% 100% no-repeat !important;
+  box-shadow: 0 10px 22px rgba(15, 25, 38, 0.24), 0 2px 5px rgba(15, 25, 38, 0.16) !important;
+  transform: none !important;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease !important;
+  cursor: pointer; overflow: visible !important;
+}
+html.ui-v090 #view-study .showcase-book::before,
+html.ui-v090 #view-study .showcase-book::after { display: none !important; }
+html.ui-v090 #view-study .showcase-book:hover,
+html.ui-v090 #view-study .showcase-book.is-leaning:hover {
+  transform: translateY(-8px) scale(1.03) !important;
+  box-shadow: 0 18px 32px rgba(15, 25, 38, 0.32), 0 4px 10px rgba(15, 25, 38, 0.18) !important;
+}
+html.ui-v090 #view-study .showcase-book .sb-spine-stitch { display: none !important; }
+html.ui-v090 #view-study .showcase-book .sb-title-tag {
+  position: absolute !important; top: 5.5% !important; right: 7.5% !important; left: auto !important;
+  width: 20% !important; height: 45% !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  background: transparent !important; border: none !important; box-shadow: none !important;
+  padding: 4px 1px !important; margin: 0 !important;
+  overflow: hidden !important;
+}
+html.ui-v090 #view-study .showcase-book .sb-title-tag > span {
+  position: static !important; width: auto !important; height: auto !important;
+  writing-mode: vertical-rl !important; text-orientation: upright !important;
+  font-family: var(--font-song) !important; font-size: 12.5px !important; font-weight: 700 !important;
+  line-height: 1.12 !important; letter-spacing: 0.08em !important;
+  color: #192228 !important; text-align: center !important;
+}
+html.ui-v090 #view-study .showcase-book .sb-bookmark,
+html.ui-v090 #view-study .showcase-book .sb-ribbon {
+  position: absolute !important; top: -8px !important; left: 10px !important; z-index: 4 !important;
+  width: auto !important; height: auto !important;
+  padding: 2px 8px !important; border-radius: 4px !important;
+  background: var(--seal) !important; color: #FFF8F4 !important; font-size: 10.5px !important; font-weight: 600 !important;
+  writing-mode: horizontal-tb !important;
+  box-shadow: 0 3px 8px rgba(168, 56, 44, 0.32) !important;
+}
+
+/* 5. 四大派系独立书阁卡片（朱辰彬 / 青岚 / 六爻古籍 / 其他书籍 一眼分明） */
+html.ui-v090 #v090FullShelfSec { margin-top: 4px !important; }
+html.ui-v090 #v090FullShelfSec > .sec-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; margin-bottom: 12px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--card-rim);
+}
+html.ui-v090 #v090FullShelfSec > .sec-head h2,
+html.ui-v090 #v090FullShelfSec > .sec-head .sec-title {
+  color: var(--ink) !important; font-weight: 700 !important; font-size: 15px !important;
+}
+html.ui-v090 .bv6-sec {
+  margin-bottom: 18px !important; padding: 16px 18px 18px !important;
+  border-radius: 16px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+html.ui-v090 .bv6-sec-head,
+html.ui-v090 .bv6-head {
+  display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px;
+  padding: 9px 14px !important; margin: -4px -4px 14px !important;
+  border-radius: 10px !important;
+  background: var(--surface-2) !important;
+  border-left: 4px solid var(--faction-color, #2C4968) !important;
+  color: var(--ink) !important;
+}
+html.ui-v090 .bv6-sec[data-faction="zhuchenbin"] { --faction-color: #B53D32; }
+html.ui-v090 .bv6-sec[data-faction="qinglan"]    { --faction-color: #237464; }
+html.ui-v090 .bv6-sec[data-faction="classics"]   { --faction-color: #9A6B26; }
+html.ui-v090 .bv6-sec[data-faction="other"]      { --faction-color: #2E4F73; }
+html.ui-v090 .bv6-sec-head h3, html.ui-v090 .bv6-head h3, html.ui-v090 .bv6-head b, html.ui-v090 .bv6-head strong {
+  color: var(--ink) !important; font-size: 15px !important; font-weight: 700 !important;
+}
+html.ui-v090 .bv6-faction-sub {
+  font-size: 12px; color: var(--ink-2); font-weight: 400; margin-left: 8px;
+}
+html.ui-v090 .bv6-item {
+  background: var(--paper-pure) !important;
+  border: 1px solid var(--card-rim) !important;
+  border-radius: 11px !important; padding: 10px 12px !important;
+  transition: transform .22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .22s ease, border-color .2s ease !important;
+}
+html.ui-v090 .bv6-item:hover {
+  transform: translateY(-3px) !important;
+  border-color: var(--faction-color, var(--accent)) !important;
+  box-shadow: 0 10px 22px rgba(18, 34, 30, 0.1) !important;
+}
+/* 全库 152 本书封面统一使用 Codex 真蓝布四针线装封面 */
+html.ui-v090 .bv6-cover {
+  position: relative !important;
+  width: 52px !important; height: 78px !important; flex: 0 0 52px !important;
+  border-radius: 3px 5px 5px 3px !important;
+  background: #1B2C42 url("assets/v090/book-cover-blue.png") center / 100% 100% no-repeat !important;
+  box-shadow: 0 4px 10px rgba(14, 24, 36, 0.24) !important;
+  border: none !important; overflow: hidden !important;
+}
+html.ui-v090 .bv6-cover::before, html.ui-v090 .bv6-cover::after { display: none !important; }
+html.ui-v090 .bv6-cover > * {
+  position: absolute !important; top: 7% !important; right: 9% !important; left: auto !important;
+  width: 18% !important; height: 44% !important; margin: 0 !important; padding: 2px 0 !important;
+  background: transparent !important; border: none !important;
+  writing-mode: vertical-rl !important; font-family: var(--font-song) !important;
+  font-size: 7.5px !important; font-weight: 700 !important; line-height: 1 !important;
+  color: #192228 !important; overflow: hidden !important; display: flex !important; align-items: center; justify-content: center;
+}
+html.ui-v090 .bv6-cap > b { color: var(--ink) !important; font-weight: 700 !important; }
+html.ui-v090 .bv6-cap > span, html.ui-v090 .bv6-cap small { color: var(--ink-2) !important; }
+
+/* 视频资料页居中饱满化，消灭下方大片空地 */
+html.ui-v090 #paneVideo .panel, html.ui-v090 #paneVideo > section {
+  max-width: 780px; margin: 28px auto !important; padding: 28px 32px !important;
+  border-radius: 16px !important; background: var(--surface) !important;
+  border: 1px solid var(--card-rim) !important; box-shadow: var(--shadow-card) !important;
+}
+
+/* ==========================================================================
+   第 4 段：阅读器全面恢复并超越 v0.82（占屏≥82% + 顶栏通栏 + 立体书脊凹陷 + 锁死多余滚轮）
+   ========================================================================== */
+
+html.v092-reading,
+/* ========= 阅读器全屏沉浸阅读：隐去顶部“六爻书房”与左侧目录，阅读设置通栏占满最顶部 ========= */
+html.v092-reading body,
+html.v092-reading .app,
+html.v092-reading .shell {
+  height: 100vh !important; max-height: 100vh !important; overflow: hidden !important;
+  width: 100vw !important; max-width: none !important;
+}
+html.v092-reading .topbar,
+html.v092-reading .rail,
+html.v092-reading .tabbar {
+  display: none !important;
+}
+html.v092-reading .shell {
+  padding: 0 !important; margin: 0 !important;
+}
+html.v092-reading .main {
+  max-width: none !important; width: 100vw !important;
+  height: 100vh !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  display: flex !important; flex-direction: column !important;
+}
+html.ui-v090 #view-reader:not([hidden]) {
+  flex: 1 1 auto !important; min-height: 0 !important; height: 100vh !important; width: 100vw !important;
+  display: flex !important; flex-direction: column !important; gap: 0 !important;
+  overflow: hidden !important;
+  padding: 0 !important; margin: 0 !important;
+}
+
+/* 顶部阅读设置栏：顶替原“六爻书房”位置，通栏 100% 占满整个顶部（零两边留空） */
+html.ui-v090 #view-reader .rv5-bar {
+  position: relative !important; top: auto !important; left: auto !important; right: auto !important; z-index: 60 !important;
+  width: 100% !important; max-width: none !important; margin: 0 !important;
+  flex: 0 0 52px !important; height: 52px !important;
+  padding: 0 18px !important; gap: 10px !important;
+  border-radius: 0 !important;
+  background: linear-gradient(180deg, rgba(252, 254, 253, 0.92), rgba(248, 251, 249, 0.86)) !important;
+  border: none !important;
+  border-bottom: 1px solid var(--card-rim) !important;
+  box-shadow: 0 2px 10px rgba(18, 28, 26, 0.05) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex !important; align-items: center !important;
+  -webkit-app-region: drag;
+}
+html[data-theme="night"].ui-v090 #view-reader .rv5-bar {
+  background: linear-gradient(180deg, rgba(22, 29, 31, 0.94), rgba(18, 24, 26, 0.9)) !important;
+}
+html.ui-electron.ui-v090 #view-reader .rv5-bar {
+  padding-right: 148px !important;
+}
+html.ui-v090 #view-reader .rv5-bar button,
+html.ui-v090 #view-reader .rv5-bar input,
+html.ui-v090 #view-reader .rv5-bar a,
+html.ui-v090 #view-reader .rv5-bar .rv5-progress,
+html.ui-v090 #view-reader .rv5-bar .rv5-seg,
+html.ui-v090 #view-reader .rv5-bar .font-pop-wrap {
+  -webkit-app-region: no-drag;
+}
+html.ui-v090 #view-reader .rv5-bar .rv5-spacer { flex: 1 1 auto !important; }
+html.ui-v090 #view-reader .rv5-bar .rv5-book { color: var(--ink) !important; font-weight: 700 !important; }
+html.ui-v090 #view-reader .rv5-bar .rv5-chapter { color: var(--ink-2) !important; }
+
+/* 字体弹窗默认严格隐藏，只有展开时浮出（修掉按钮露在 DOM 里的问题） */
+html.ui-v090 #view-reader .font-pop-wrap { position: relative !important; }
+html.ui-v090 #view-reader .font-pop {
+  display: none !important;
+  position: absolute !important; top: calc(100% + 8px) !important; right: 0 !important; z-index: 90 !important;
+  background: var(--paper-pure) !important; border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-lift) !important; border-radius: 12px !important;
+}
+html.ui-v090 #view-reader .font-pop.is-open,
+html.ui-v090 #view-reader .font-pop.open,
+html.ui-v090 #view-reader .font-pop[data-open="true"] {
+  display: block !important;
+}
+
+/* 书页舞台与摊开双页：全屏沉浸铺满（占屏 > 92%），立体凹陷书脊中缝，绝对不出现无端垂直滚动 */
+html.ui-v090 #view-reader .rv5-stage {
+  flex: 1 1 auto !important; min-height: 0 !important; height: 100% !important;
+  width: 100% !important; max-width: none !important;
+  padding: 8px 14px 12px !important; margin: 0 !important;
+  display: flex !important; align-items: stretch !important; justify-content: center !important;
+  overflow: hidden !important;
+}
+html.ui-v090 #view-reader .book-spread {
+  position: relative !important;
+  width: 100% !important; max-width: none !important; height: 100% !important;
+  min-height: 0 !important; margin: 0 !important;
+  border-radius: 12px !important;
+  background: var(--paper-pure) !important;
+  border: 1px solid var(--card-rim) !important;
+  box-shadow: 0 14px 36px rgba(18, 28, 26, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.5) !important;
+  overflow: hidden !important;
+}
+html.ui-v090 #view-reader .book-spread .spread-page {
+  height: 100% !important; max-height: 100% !important; min-height: 0 !important;
+  padding: 28px clamp(32px, 3.8vw, 64px) 26px !important;
+  overflow-y: auto !important; overflow-x: hidden !important;
+  background: transparent !important;
+  border: none !important; box-shadow: none !important;
+}
+html.ui-v090 #view-reader .book-spread .spread-page.left {
+  padding-right: clamp(36px, 4vw, 56px) !important;
+  background: linear-gradient(90deg, rgba(160, 140, 110, 0.04) 0%, transparent 10%, transparent 90%, rgba(42, 32, 18, 0.09) 100%) !important;
+}
+html.ui-v090 #view-reader .book-spread .spread-page.right {
+  padding-left: clamp(36px, 4vw, 56px) !important;
+  background: linear-gradient(90deg, rgba(42, 32, 18, 0.11) 0%, rgba(42, 32, 18, 0.03) 7%, transparent 16%, transparent 92%, rgba(160, 140, 110, 0.04) 100%) !important;
+}
+
+/* 真实立体凹陷书脊中缝（双页可见、单页隐藏） */
+html.ui-v090 #view-reader .book-spread .spread-gutter {
+  position: absolute !important; top: 0 !important; bottom: 0 !important; left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 52px !important; pointer-events: none !important; z-index: 6 !important;
+  background: linear-gradient(
+    90deg,
+    rgba(35, 26, 14, 0) 0%,
+    rgba(35, 26, 14, 0.06) 26%,
+    rgba(28, 20, 10, 0.16) 46%,
+    rgba(20, 14, 8, 0.28) 50%,
+    rgba(255, 255, 255, 0.24) 52.5%,
+    rgba(28, 20, 10, 0.13) 57%,
+    rgba(35, 26, 14, 0.04) 76%,
+    rgba(35, 26, 14, 0) 100%
+  ) !important;
+  box-shadow: inset 0 6px 10px -8px rgba(0, 0, 0, 0.28), inset 0 -6px 10px -8px rgba(0, 0, 0, 0.24) !important;
+}
+html[data-theme="night"].ui-v090 #view-reader .book-spread .spread-gutter {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.22) 34%,
+    rgba(0, 0, 0, 0.56) 50%,
+    rgba(255, 255, 255, 0.06) 53%,
+    rgba(0, 0, 0, 0.26) 66%,
+    rgba(0, 0, 0, 0) 100%
+  ) !important;
+}
+html.ui-v090 #view-reader .book-spread.is-single .spread-gutter { display: none !important; }
+html.ui-v090 #view-reader .book-spread.is-single .spread-page.left { background: transparent !important; }
+
+/* ==========================================================================
+   第 5 段：起卦对称 + 静爻清晰 + 恢复 v0.82 全幅卦象 + 卦例等高双栏 + 设置均衡双列
+   ========================================================================== */
+
+/* 1. 起卦录入页：左右严格等高对称（时间/历法由 v092.js 归位至右卡下半部） */
+html.ui-v090 #view-cast .cast-grid,
+html.ui-v090 #view-cast .cast-entry {
+  display: grid !important;
+  grid-template-columns: minmax(420px, 1fr) minmax(420px, 1fr) !important;
+  gap: 20px !important; align-items: stretch !important;
+}
+html.ui-v090 #view-cast.has-plate .cast-grid,
+html.ui-v090 #view-cast.has-plate .cast-entry,
+html.ui-v090 #view-cast .cast-grid:has(#plate:not([hidden])) {
+  grid-template-columns: 1fr !important;
+}
+html.ui-v090 #view-cast.has-plate #castPanel,
+html.ui-v090 #view-cast.has-plate #castStage,
+html.ui-v090 #view-cast:has(#plate:not([hidden])) #castPanel,
+html.ui-v090 #view-cast:has(#plate:not([hidden])) #castStage {
+  display: none !important;
+}
+html.ui-v090 #view-cast #castPanel,
+html.ui-v090 #view-cast #castStage {
+  background: var(--surface) !important;
+  border: 1px solid var(--card-rim) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--shadow-card) !important;
+  padding: 22px 24px !important;
+  height: 100% !important;
+  display: flex !important; flex-direction: column !important;
+}
+html.ui-v090 #view-cast #castStage {
+  justify-content: space-between !important; gap: 16px !important;
+}
+/* 静爻清晰粗细与对比度（彻底修复静爻隐身 Bug！） */
+html.ui-v090 #view-cast #castYaoList {
+  width: 100% !important; max-width: 460px !important; margin: 4px auto !important; gap: 12px !important;
+}
+html.ui-v090 #view-cast #castYaoList .cast-yao {
+  min-height: 36px !important; padding: 4px 8px !important; gap: 14px !important;
+}
+html.ui-v090 #view-cast #castYaoList .cast-yao .cy-pos {
+  font-size: 13px !important; font-weight: 600 !important; color: var(--ink-2) !important; width: 32px !important;
+}
+html.ui-v090 #view-cast #castYaoList .cast-yao .cy-bar {
+  height: 4px !important; border-radius: 2px !important;
+}
+html.ui-v090 #view-cast #castYaoList .cast-yao.is-set .cy-bar::before {
+  opacity: 1 !important; background: var(--yao-color) !important; border-radius: 2px !important;
+}
+html.ui-v090 #view-cast #castYaoList .cast-yao.is-set.is-yin .cy-bar::before {
+  background: linear-gradient(90deg, var(--yao-color) 0 43%, transparent 43% 57%, var(--yao-color) 57% 100%) !important;
+}
+html.ui-v090 #view-cast #castYaoList .cast-yao.is-set.is-move .cy-bar::before {
+  background: var(--seal) !important;
+}
+html.ui-v090 #view-cast #castYaoList .cast-yao.is-set.is-move.is-yin .cy-bar::before {
+  background: linear-gradient(90deg, var(--seal) 0 43%, transparent 43% 57%, var(--seal) 57% 100%) !important;
+}
+html.ui-v090 #view-cast #castYaoList .cast-yao.is-ghost .cy-bar::before {
+  opacity: 0.25 !important; background: var(--ink-3) !important;
+}
+html.ui-v090 #view-cast #castYaoList .cast-yao .cy-lab {
+  font-size: 12.5px !important; color: var(--ink-2) !important; width: 72px !important; font-weight: 500 !important;
+}
+html.ui-v090 #view-cast #castYaoList .cast-yao .cy-lab.is-move {
+  color: var(--seal) !important; font-weight: 700 !important;
+}
+/* 归位到右卡下方的时间/历法子卡 */
+html.ui-v090 #castStage .cast-time {
+  margin-top: auto !important; padding: 14px 16px !important; border-radius: 12px !important;
+  background: var(--surface-2) !important; border: 1px solid var(--line) !important;
+}
+html.ui-v090 #castStage .cast-foot { margin: 4px 0 0 !important; font-size: 12px !important; color: var(--ink-3) !important; }
+
+/* 2. 全幅卦象：全面恢复 v0.82 大气舒展居中通栏排列（去挤成一团 + 去外围废留白） */
+html.ui-v090 #plate {
+  width: 100% !important; max-width: 1240px !important; margin: 0 auto !important;
+  padding: 24px 32px 26px !important; border-radius: 16px !important;
+  background: var(--surface) !important; border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+html.ui-v090 #plate .plate-layout {
+  display: flex !important; flex-direction: column !important; gap: 18px !important;
+}
+html.ui-v090 #plate .plate-main-sheet {
+  width: 100% !important; padding: 0 !important; background: transparent !important;
+  border: none !important; box-shadow: none !important; outline: none !important;
+}
+html.ui-v090 #plate .plate-top-bar {
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  padding-bottom: 12px !important; border-bottom: 1px solid var(--line-subtle) !important;
+}
+html.ui-v090 #plate .plate-page-h { font-size: 22px !important; color: var(--ink) !important; }
+html.ui-v090 #plate .plate-solar-sub { font-size: 14px !important; color: var(--ink-2) !important; margin-top: 2px !important; }
+html.ui-v090 #plate .ph6-pillars-card {
+  display: flex !important; align-items: center !important; justify-content: space-between !important; flex-wrap: wrap !important; gap: 12px !important;
+  padding: 12px 16px !important; margin: 14px 0 !important; border-radius: 12px !important;
+  background: var(--surface-2) !important; border: 1px solid var(--line) !important;
+}
+html.ui-v090 #plate .plate-pillars-grid {
+  display: flex !important; flex-wrap: wrap !important; gap: 10px !important; flex: 1 1 auto !important;
+}
+html.ui-v090 #plate .plate-pillars-grid > * {
+  padding: 6px 14px !important; border-radius: 8px !important; font-size: 16px !important; font-weight: 700 !important;
+  background: var(--paper-pure) !important; border: 1px solid var(--card-rim) !important; color: var(--ink) !important;
+}
+html.ui-v090 #plate .xun-highlight {
+  padding: 6px 16px !important; border-radius: 8px !important; font-size: 16px !important; font-weight: 700 !important;
+}
+html.ui-v090 #plate .plate-hex-pair {
+  display: grid !important; grid-template-columns: 1fr 1fr !important; max-width: 720px !important;
+  margin: 14px auto 10px !important; text-align: center !important; gap: 28px !important;
+}
+html.ui-v090 #plate .plate-hex-pair strong { font-size: 22px !important; color: var(--ink) !important; font-family: var(--font-song) !important; }
+html.ui-v090 #plate .plate6 {
+  max-width: 960px !important; margin: 0 auto !important;
+}
+html.ui-v090 #plate .plate6-head,
+html.ui-v090 #plate .plate6-row {
+  padding-top: 11px !important; padding-bottom: 11px !important; font-size: 15px !important;
+}
+html.ui-v090 #plate .plate-side-sheet {
+  display: grid !important; grid-template-columns: 1fr !important; gap: 14px !important;
+  width: 100% !important; margin-top: 6px !important;
+}
+html.ui-v090 #plate .plate-side-card {
+  padding: 14px 18px !important; border-radius: 12px !important;
+  background: var(--surface-2) !important; border: 1px solid var(--line) !important;
+  box-shadow: none !important; outline: none !important;
+}
+/* 神煞横向清爽铺开，按分组整洁横排并保持点击联动高亮 */
+html.ui-v090 #plate #starRows {
+  display: block !important; width: 100% !important;
+}
+html.ui-v090 #plate #starRows .star-groups {
+  display: flex !important; flex-direction: column !important; gap: 10px !important; width: 100% !important;
+}
+html.ui-v090 #plate #starRows .star-cat {
+  display: flex !important; flex-direction: row !important; align-items: center !important;
+  flex-wrap: wrap !important; gap: 8px 10px !important; width: 100% !important;
+}
+html.ui-v090 #plate #starRows .star-cat-k {
+  font-size: 12px !important; font-weight: 600 !important; color: var(--ink-muted, #6b726e) !important;
+  flex: 0 0 auto !important; min-width: 62px;
+}
+html.ui-v090 #plate #starRows .star-list6 {
+  display: flex !important; flex-direction: row !important; flex-wrap: wrap !important;
+  align-items: center !important; gap: 8px 10px !important; flex: 1 1 0% !important;
+  list-style: none !important; margin: 0 !important; padding: 0 !important;
+}
+html.ui-v090 #plate .ph6-stars-v {
+  display: flex !important; flex-direction: row !important; flex-wrap: wrap !important;
+  gap: 8px 10px !important; align-items: center !important;
+}
+html.ui-v090 #plate .ph6-stars-v .star-c,
+html.ui-v090 #plate #starRows .star-c {
+  display: inline-flex !important; flex: 0 0 auto !important; align-items: center !important; gap: 6px !important;
+  padding: 5px 11px !important; border-radius: 8px !important; width: auto !important;
+  background: var(--paper-pure) !important; border: 1px solid var(--card-rim) !important;
+  font-size: 13.5px !important;
+}
+html.ui-v090 #plate .ph6-stars-v .star-c:nth-child(n+10) { display: inline-flex !important; }
+html.ui-v090 #plate #v090StarMoreBtn { display: none !important; }
+html.ui-v090 #plate #plateNoteDraft {
+  min-height: 92px !important; font-size: 14px !important; background: var(--paper-pure) !important;
+}
+
+/* 3. 卦例档案馆：左右严格等高双栏独立滚动（彻底消灭左半屏 494px 大空白 + 修按钮粘连） */
+html.ui-v090 #view-case .case-archive-shell {
+  display: grid !important; grid-template-columns: minmax(320px, 34%) minmax(0, 1fr) !important;
+  gap: 18px !important; align-items: stretch !important;
+  height: calc(100vh - 92px) !important; min-height: 580px !important;
+}
+html.ui-v090 #view-case .case-list-pane,
+html.ui-v090 #view-case .case-detail {
+  height: 100% !important; max-height: 100% !important; min-height: 0 !important;
+  display: flex !important; flex-direction: column !important;
+  overflow: hidden !important;
+  background: var(--surface) !important; border: 1px solid var(--card-rim) !important;
+  border-radius: 16px !important; box-shadow: var(--shadow-card) !important; outline: none !important;
+}
+html.ui-v090 #view-case .case-groups {
+  flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important;
+  overflow-y: auto !important; padding-right: 4px !important;
+}
+html.ui-v090 #view-case .case-detail { overflow-y: auto !important; padding: 22px 26px !important; }
+html.ui-v090 #view-case .case-detail button .seal-tag,
+html.ui-v090 #view-case .case-detail button .btn-seal,
+html.ui-v090 #view-case .case-detail button i,
+html.ui-v090 #view-case .case-detail button span[class*="seal"] { margin-right: 6px !important; }
+html.ui-v090 #view-case .case-filter-more-btn {
+  padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600;
+  background: var(--surface-2); border: 1px solid var(--card-rim); color: var(--ink-2); cursor: pointer;
+}
+html.ui-v090 #view-case .filters .filter.v92-zero-hidden { display: none !important; }
+
+/* 4. 设置页：均衡双列消除 1067px 半屏大空白 + 页顶快捷锚点美化 + 主题角标纠偏 */
+html.ui-v090 #view-settings .settings-shortcuts {
+  display: flex !important; flex-wrap: wrap !important; gap: 8px !important;
+  padding: 10px 14px !important; margin-bottom: 16px !important; border-radius: 12px !important;
+  background: var(--surface) !important; border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+html.ui-v090 #view-settings .settings-shortcuts button {
+  background: var(--surface-2) !important; color: var(--ink) !important;
+  border: 1px solid var(--line) !important; font-weight: 600 !important; border-radius: 99px !important;
+  padding: 5px 14px !important;
+}
+html.ui-v090 #view-settings .settings-shortcuts button:hover {
+  background: var(--solid-btn-bg) !important; color: var(--solid-btn-ink) !important;
+}
+html.ui-v090 #view-settings .settings-grid {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 18px !important; align-items: start !important;
+}
+html.ui-v090 #view-settings .set-col { display: flex !important; flex-direction: column !important; gap: 16px !important; }
+html.ui-v090 #view-settings .set-block {
+  background: var(--surface) !important; border: 1px solid var(--card-rim) !important;
+  border-radius: 15px !important; box-shadow: var(--shadow-card) !important;
+}
+html.ui-v090 #view-settings .theme-card .cur { display: none !important; }
+html.ui-v090 #view-settings .theme-card[aria-pressed="true"] .cur { display: inline-flex !important; }
+
+/* 窄窗与手机端保护（完全守住 v0.91 单套导航与横向滚表成果） */
+@media (max-width: 960px) {
+  html.ui-v090 .ui-brand { margin-left: 0 !important; }
+  html.ui-v090 #view-study .showcase-shelf-rail { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  html.ui-v090 #view-cast .cast-grid,
+  html.ui-v090 #view-cast .cast-entry,
+  html.ui-v090 #view-case .case-archive-shell,
+  html.ui-v090 #view-settings .settings-grid {
+    grid-template-columns: 1fr !important; height: auto !important;
+  }
+}
+
+/* ==========================================================================
+   第 6 段（v0.93 纯视觉精修）：课页宣纸皮肤 + 视频视听卡 + 录音胶囊化 + 神煞真正铺平
+   ========================================================================== */
+
+/* 1. 视觉重灾 1：课页 view-lesson 穿上高级宣纸磨砂皮肤，彻底告别黑字叠右下角黑木桩 */
+html.ui-v090 #view-lesson:not([hidden]) {
+  display: flex !important; flex-direction: column !important; gap: 14px !important;
+  padding-bottom: 24px !important;
+}
+html.ui-v090 #view-lesson .lesson-bar {
+  display: flex !important; align-items: center !important; gap: 12px !important;
+  padding: 10px 16px !important; border-radius: 14px !important;
+  background: var(--surface) !important; border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+html.ui-v090 #view-lesson .lesson-tools,
+html.ui-v090 #view-lesson .c-lesson-toolbar,
+html.ui-v090 #view-lesson .c-lesson-controls,
+html.ui-v090 #view-lesson .c-lesson-booklinks {
+  display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important;
+  padding: 10px 14px !important; border-radius: 12px !important;
+  background: var(--surface) !important; border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+html.ui-v090 #view-lesson select,
+html.ui-v090 #view-lesson .c-lesson-rate {
+  width: auto !important; min-width: 72px !important; max-width: 110px !important; display: inline-block !important;
+  height: 30px !important; padding: 0 10px !important; border-radius: 8px !important;
+  background: var(--paper-pure) !important; border: 1px solid var(--line) !important; color: var(--ink) !important;
+}
+html.ui-v090 #view-lesson .lesson-body {
+  display: grid !important; grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.92fr) !important;
+  gap: 18px !important; align-items: start !important;
+}
+html.ui-v090 #view-lesson .lesson-img {
+  margin: 0 !important; padding: 14px !important; border-radius: 16px !important;
+  background: var(--surface) !important; border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+html.ui-v090 #view-lesson .lesson-img img { border-radius: 10px !important; display: block; width: 100%; height: auto; }
+html.ui-v090 #view-lesson .lesson-side {
+  padding: 18px 20px !important; border-radius: 16px !important;
+  background: var(--paper-pure) !important; border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-card) !important;
+  display: flex !important; flex-direction: column !important; gap: 14px !important;
+}
+html.ui-v090 #view-lesson .lesson-transcript,
+html.ui-v090 #view-lesson .c-lesson-transcript {
+  background: var(--surface-2) !important; padding: 14px 16px !important;
+  border-radius: 12px !important; border: 1px solid var(--line-subtle) !important;
+  color: var(--ink) !important; line-height: 1.85 !important; max-height: 62vh !important; overflow-y: auto !important;
+}
+
+/* 2. 视觉重灾 2：视频资料页居中精致磨砂视听卡片，消灭巨型裸黑播放图标与 85% 空地 */
+html.ui-v090 #paneVideo .video-shelf-grid {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) !important;
+  max-width: 780px !important; margin: 28px auto !important; gap: 16px !important;
+}
+html.ui-v090 #paneVideo .video-card,
+html.ui-v090 #paneVideo .video-shelf-grid > * {
+  display: flex !important; align-items: center !important; gap: 22px !important; flex-wrap: wrap !important;
+  padding: 26px 28px !important; border-radius: 18px !important;
+  background: var(--surface) !important; border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-card) !important; backdrop-filter: blur(14px);
+}
+html.ui-v090 #paneVideo svg {
+  width: 52px !important; height: 52px !important; flex: 0 0 52px !important;
+  padding: 12px !important; border-radius: 14px !important;
+  background: var(--surface-2) !important; border: 1px solid var(--line) !important;
+  color: var(--solid-btn-bg) !important;
+}
+
+/* 3. 视觉重灾 3：录音课程页课题标签胶囊化 + 单行利落排布 */
+html.ui-v090 #paneAudio .v090-audio-topbar {
+  padding: 12px 16px !important; border-radius: 14px !important; margin-bottom: 12px !important;
+  background: var(--surface) !important; border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-card) !important;
+  display: flex !important; flex-direction: column !important; gap: 10px !important;
+}
+html.ui-v090 #paneAudio .v090-audio-quick-pills {
+  display: flex !important; flex-wrap: wrap !important; gap: 8px !important;
+}
+html.ui-v090 #paneAudio .v090-audio-quick-pills .topic-pill {
+  display: inline-flex !important; align-items: center !important; gap: 5px !important;
+  padding: 5px 12px !important; border-radius: 99px !important;
+  background: var(--surface-2) !important; border: 1px solid var(--card-rim) !important;
+  color: var(--ink) !important; font-size: 12.5px !important; font-weight: 500 !important;
+  cursor: pointer; transition: all .18s ease !important;
+}
+html.ui-v090 #paneAudio .v090-audio-quick-pills .topic-pill:hover,
+html.ui-v090 #paneAudio .v090-audio-quick-pills .topic-pill[aria-pressed="true"] {
+  background: var(--solid-btn-bg) !important; color: #F7FAF9 !important; border-color: var(--solid-btn-bg) !important;
+}
+html.ui-v090 #paneAudio .v090-now-playing {
+  display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important;
+  padding: 12px 16px !important; border-radius: 14px !important; margin-bottom: 14px !important;
+  background: var(--surface) !important; border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+html.ui-v090 #paneAudio .c-audio-row {
+  display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important;
+  padding: 6px 10px !important; border-radius: 10px !important;
+  border-bottom: 1px solid var(--line-subtle) !important;
+}
+html.ui-v090 #paneAudio .c-audio-row:hover { background: var(--surface-2) !important; }
+html.ui-v090 #paneAudio .c-audio-row .audio-item {
+  flex: 1 1 auto !important; min-width: 0 !important; text-align: left !important; border: none !important; background: transparent !important;
+}
+html.ui-v090 #paneAudio .c-audio-row .v090-open-lesson {
+  flex: 0 0 auto !important; border-radius: 99px !important; padding: 4px 12px !important;
+  background: var(--paper-pure) !important; border: 1px solid var(--card-rim) !important; color: var(--ink) !important;
+}
+
+/* 4. 视觉重灾 6：全幅卦象底部神煞补充高亮与命中红点微调（布局规则已统一收口至上方 .star-list6） */
+html.ui-v090 #plate #starRows .star-c.is-hit {
+  border-color: rgba(181, 61, 50, .34) !important;
+  background: rgba(181, 61, 50, .05) !important;
+}
+
+/* ==========================================================================
+   第 7 段（v0.93 窄屏/手机根治 + 细节打磨 + 减弱动效双保险）
+   ========================================================================== */
+
+/* 1. 减弱动效双保险（兼容 html.still、html:not(.anim)、html.reduce-motion） */
+html.still .bg-live-art *,
+html:not(.anim) .bg-live-art *,
+html.still #view-home .bento-cast img,
+html:not(.anim) #view-home .bento-cast img {
+  animation: none !important; transition: none !important;
+}
+
+/* 2. 细节打磨：空书兜底卡居中精致化 + 首页蓝布书去白托盘 + 烟雨墨韵拉开层次 + 书阁可点提示 + 搜索空态 */
+html.ui-v090 #view-reader .rv5-fallback:not([hidden]) {
+  max-width: 540px !important; width: calc(100% - 32px) !important;
+  margin: auto !important; padding: 38px 32px !important;
+  border-radius: 18px !important; height: auto !important;
+  background: var(--paper-pure) !important; border: 1px solid var(--card-rim) !important;
+  box-shadow: var(--shadow-lift) !important;
+}
+html.ui-v090 #view-home .bento-read .book-thumb-wrap,
+html.ui-v090 #view-home .bento-read .home-book-frame {
+  background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important;
+}
+html[data-theme="ink"].ui-v090 {
+  --surface: rgba(242, 248, 246, 0.9);
+  --surface-2: rgba(224, 236, 232, 0.92);
+  --card-rim: rgba(20, 52, 46, 0.22);
+}
+html.ui-v090 .bv6-head, html.ui-v090 .bv6-sec-head { cursor: pointer !important; user-select: none; }
+html.ui-v090 .v93-search-empty {
+  padding: 26px 20px; text-align: center; border-radius: 14px; margin: 12px 0;
+  background: var(--surface); border: 1px dashed var(--line); color: var(--ink-2);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+html.ui-v090 #view-case .case-detail button .btn-seal-gap { display: inline-block; width: 4px; }
+
+/* 3. 桌面小窗 900x600 精修：阅读顶栏自适应防「校正」掉入正文 + 页底安全垫防箭头压字 */
+@media (max-width: 1060px) {
+  html.ui-v090 #view-reader .rv5-bar {
+    height: auto !important; min-height: 46px !important; flex: 0 0 auto !important;
+    flex-wrap: wrap !important; padding: 6px 10px !important; gap: 6px !important;
+  }
+  html.ui-v090 #view-reader .book-spread .spread-page {
+    padding-bottom: 44px !important;
+  }
+  html.ui-v090 #view-lesson .lesson-body { grid-template-columns: 1fr !important; }
+}
+@media (min-width: 721px) and (max-width: 960px) {
+  html.ui-v090 .ui-brand { margin-left: -36px !important; }
+}
+
+/* 4. 手机端（<= 720px，含 390x844 / 360px）彻底根治双导航 + 阅读压字 + 设置断字 + 卦例窄列 */
+@media (max-width: 720px) {
+  html.ui-v090 .rail { display: none !important; width: 0 !important; flex: 0 0 0 !important; }
+  html.ui-v090 .ui-brand { margin-left: 0 !important; }
+  html.ui-v090 .topbar { padding: 0 12px !important; }
+  html.ui-v090 .main {
+    padding: 8px 12px 78px 12px !important; max-width: 100% !important;
+  }
+  html.v092-reading .main {
+    height: 100vh !important;
+    padding: 0 !important;
+  }
+  html.ui-v090 #view-reader .rv5-bar {
+    height: auto !important; flex: 0 0 auto !important; flex-wrap: wrap !important;
+    padding: 6px 8px !important; gap: 5px !important;
+  }
+  html.ui-v090 #view-reader .rv5-bar .rv5-progress,
+  html.ui-v090 #view-reader .rv5-bar #pdfOpenBtn,
+  html.ui-v090 #view-reader .rv5-bar #readerOriginalPdf { display: none !important; }
+  html.ui-v090 #view-reader .book-spread .spread-page {
+    padding: 16px 16px 42px !important;
+  }
+  html.ui-v090 #view-settings .theme-cards-4 { grid-template-columns: 1fr !important; }
+  html.ui-v090 #view-case .case-record { grid-template-columns: 1fr !important; gap: 12px !important; }
+  html.ui-v090 #view-case .case-detail { padding: 14px 14px 28px !important; }
+}
+
+
+/* ==========================================================================
+   第 8 段（v0.94 方案B · 原PDF结构化排版与原书页码同步显示）
+   ========================================================================== */
+html.ui-v090 #bookSpread .rb-h1 {
+  margin: 0.45em 0 0.7em !important;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid rgba(44, 62, 54, .16);
+  font-family: var(--font-song, "Noto Serif SC", serif) !important;
+  font-size: 1.24em !important;
+  font-weight: 700 !important;
+  line-height: 1.45 !important;
+  color: var(--ink) !important;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+}
+html.ui-v090 #bookSpread .rb-h1.is-center {
+  justify-content: center; text-align: center; border-bottom: none;
+}
+html.ui-v090 #bookSpread .rb-h2 {
+  margin: 0.65em 0 0.45em !important;
+  font-family: var(--font-ui, "Microsoft YaHei", sans-serif) !important;
+  font-size: 1.06em !important;
+  font-weight: 700 !important;
+  line-height: 1.5 !important;
+  color: var(--ink) !important;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+}
+html.ui-v090 #bookSpread .rb-h2.is-center {
+  justify-content: center; text-align: center;
+}
+html.ui-v090 #bookSpread .rb-h-sub {
+  flex: 0 0 auto;
+  font-size: 0.76em;
+  font-weight: 400;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  color: var(--ink-muted, #737b76);
+  letter-spacing: 0.02em;
+}
+html.ui-v090 #bookSpread .rb-p {
+  text-indent: 2em !important;
+  margin: 0 0 0.58em !important;
+  text-align: justify;
+}
+html.ui-v090 #bookSpread .rb-p.is-cont {
+  text-indent: 0 !important;
+}
+html.ui-v090 #bookSpread .rb-p-center {
+  text-indent: 0 !important;
+  text-align: center !important;
+  margin: 0.35em 0 !important;
+}
+html.ui-v090 #bookSpread .rb-p-bold {
+  font-weight: 600 !important;
+  color: var(--ink) !important;
+}
+html.ui-v090 #bookSpread .rb-p-tbl {
+  text-indent: 0 !important;
+  text-align: left !important;
+  white-space: pre-wrap !important;
+  font-size: 0.9em !important;
+  line-height: 1.72 !important;
+  margin: 0.16em 0 !important;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(44, 62, 54, .025);
+}
+/* 古书原注（如《古筮真诠》中楷体/雅黑标注的野鹤原注）：顶格楷体 + 左竖朱砂线，一眼与朱氏解析区分 */
+html.ui-v090 #bookSpread .rb-p-note {
+  text-indent: 0 !important;
+  font-family: var(--font-kai, "KaiTi", "STKaiti", serif) !important;
+  font-size: 0.96em !important;
+  color: var(--ink-2, #3c423f) !important;
+  background: rgba(181, 61, 50, .035);
+  border-left: 2.5px solid rgba(181, 61, 50, .38);
+  padding: 0.35em 0.75em !important;
+  border-radius: 0 6px 6px 0;
+  margin: 0.45em 0 0.65em !important;
+}
+/* 书内六爻卦盘：高清工整 8 列（本卦+变卦）或 4 列（静卦）排盘，还原原书黑粗阴阳爻线 */
+html.ui-v090 #bookSpread .book-chart {
+  margin: 0.35em 0 0.65em !important;
+  padding: 10px 12px 11px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, .66) !important;
+  border: 1px solid rgba(44, 62, 54, .13) !important;
+}
+html.ui-v090 #bookSpread .book-chart .bc-title {
+  font-family: var(--font-song, "Noto Serif SC", serif) !important;
+  font-size: 0.88em !important;
+  font-weight: 700 !important;
+  color: var(--ink) !important;
+  margin: 0 0 6px !important;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed rgba(44, 62, 54, .16);
+  letter-spacing: 0.03em;
+}
+html.ui-v090 #bookSpread .book-chart .bc-rows {
+  display: flex; flex-direction: column; gap: 3px;
+}
+html.ui-v090 #bookSpread .book-chart .bc-row {
+  display: grid !important;
+  grid-template-columns: 36px 56px minmax(74px, 1fr) 20px 36px 56px minmax(70px, 1fr) 20px !important;
+  align-items: center !important;
+  gap: 0 5px !important;
+  min-height: 26px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  font-size: 0.84em !important;
+  line-height: 1.35 !important;
+  font-family: var(--font-song, "Noto Serif SC", serif) !important;
+  color: var(--ink) !important;
+}
+html.ui-v090 #bookSpread .book-chart .bc-rows.is-static .bc-row {
+  grid-template-columns: 38px 66px 108px 28px !important;
+}
+html.ui-v090 #bookSpread .book-chart .bc-row.is-moving {
+  background: rgba(181, 61, 50, .06);
+}
+html.ui-v090 #bookSpread .book-chart .bc-beast {
+  color: var(--ink-muted, #636c67);
+  font-size: 0.94em;
+}
+html.ui-v090 #bookSpread .book-chart .bc-yao-cell {
+  display: inline-flex; align-items: center; justify-content: center;
+}
+html.ui-v090 #bookSpread .book-chart .bc-yao {
+  display: inline-block !important;
+  width: 52px !important;
+  height: 7px !important;
+  background: var(--ink, #1f2522) !important;
+  border-radius: 1.5px;
+}
+html.ui-v090 #bookSpread .book-chart .bc-row.is-moving .bc-yao {
+  background: #A93B31 !important;
+}
+html.ui-v090 #bookSpread .book-chart .bc-yao.yin {
+  background: linear-gradient(to right, currentColor 0 41%, transparent 41% 59%, currentColor 59% 100%) !important;
+  color: var(--ink, #1f2522);
+}
+html.ui-v090 #bookSpread .book-chart .bc-row.is-moving .bc-yao.yin {
+  color: #A93B31;
+}
+html.ui-v090 #bookSpread .book-chart .bc-data {
+  display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 2px 4px;
+  white-space: nowrap;
+}
+html.ui-v090 #bookSpread .book-chart .bc-rel {
+  font-weight: 600;
+}
+html.ui-v090 #bookSpread .book-chart .bc-fu {
+  font-size: 0.8em;
+  color: #7c5c2e;
+  background: rgba(154, 107, 38, .10);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+html.ui-v090 #bookSpread .book-chart .bc-mark {
+  font-weight: 700;
+  color: #23584A;
+  text-align: center;
+}
+html.ui-v090 #bookSpread .book-chart .bc-move {
+  font-weight: 700;
+  color: #B53D32;
+  text-align: center;
+  font-size: 0.94em;
+  white-space: nowrap !important;
+}
+html.ui-v090 #bookSpread .book-chart .bc-review {
+  margin-top: 5px; font-size: 0.78em; color: var(--ink-muted);
+}
+/* 求测人背景（如《728页实战》中仿宋背景）：仿宋 + 柔青墨竖线 */
+html.ui-v090 #bookSpread .rb-p-bg {
+  font-family: var(--font-fang, "FangSong", "STFangsong", serif) !important;
+  font-size: 0.95em !important;
+  color: var(--ink-2, #414845) !important;
+  background: rgba(44, 62, 54, .04);
+  border-left: 2.5px solid rgba(44, 62, 54, .32);
+  padding: 0.35em 0.75em !important;
+  border-radius: 0 6px 6px 0;
+  margin: 0.3em 0 0.55em !important;
+}
+/* 卦例干支 / 神煞 / 北京时间信息块：清晰分层，紧贴下方卦盘 */
+html.ui-v090 #bookSpread .rb-meta {
+  margin: 0.45em 0 0.35em !important;
+  padding: 0.42em 0.7em !important;
+  border-radius: 8px;
+  background: rgba(44, 62, 54, .045);
+  border: 1px solid rgba(44, 62, 54, .11);
+  font-size: 0.84em !important;
+  line-height: 1.62 !important;
+  color: var(--ink-2, #37403c) !important;
+}
+html.ui-v090 #bookSpread .rb-meta-line {
+  text-indent: 0 !important;
+  word-break: break-word;
+}
+/* 原书目录条目：单行清晰不糊成一坨 */
+html.ui-v090 #bookSpread .rb-tocline {
+  font-size: 0.86em !important;
+  line-height: 1.65 !important;
+  color: var(--ink-2, #3f4743) !important;
+  padding: 0.14em 0;
+  border-bottom: 1px dashed rgba(44, 62, 54, .10);
+  text-indent: 0 !important;
+}
+/* 原书插图原位居中嵌出，自动控高不撑爆书页 */
+html.ui-v090 #bookSpread .rb-img {
+  margin: 0.55em auto !important;
+  text-align: center;
+}
+html.ui-v090 #bookSpread .rb-img img {
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: 6px;
+  border: 1px solid var(--card-rim);
+  background: #fff;
+}
+/* 页脚原书 PDF 页码对照标 */
+html.ui-v090 #bookSpread .pg-num .pg-pdf-tag {
+  font-size: 0.88em;
+  opacity: 0.72;
+  letter-spacing: 0.02em;
+}
+/* 行内阴阳爻线（兜底所有书内 ▅▅▅▅▅ / ▅▅ ▅▅ 替换出来的 .hx-line） */
+html.ui-v090 #bookSpread .hx-line {
+  display: inline-block !important;
+  vertical-align: middle;
+  width: 34px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--ink, #1f2522);
+}
+html.ui-v090 #bookSpread .hx-line.hx-yin {
+  background: linear-gradient(to right, currentColor 0 41%, transparent 41% 59%, currentColor 59% 100%) !important;
+  color: var(--ink, #1f2522);
+}
+/* 64 卦八卦宫全图：4 列紧凑横排网格（彻底根治竖排超长瀑布页！） */
+html.ui-v090 #bookSpread .book-palace {
+  margin: 0.28em 0 0.52em !important;
+  padding: 0 !important;
+  width: 100% !important;
+}
+html.ui-v090 #bookSpread .book-palace .bp-title {
+  margin: 0 0 6px !important;
+  padding: 2px 8px !important;
+  border-left: 3px solid #23584A;
+  font-family: var(--font-song, "Noto Serif SC", serif) !important;
+  font-size: 0.9em !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  color: var(--ink) !important;
+  display: flex; align-items: baseline; gap: 6px;
+}
+html.ui-v090 #bookSpread .book-palace .bp-title small {
+  font-size: 0.84em; font-weight: 500; color: var(--ink-muted, #6b726e);
+}
+html.ui-v090 #bookSpread .book-palace .bp-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  width: 100% !important;
+}
+@media (max-width: 900px) {
+  html.ui-v090 #bookSpread .book-palace .bp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+html.ui-v090 #bookSpread .book-palace .bp-hex {
+  padding: 6px 6px 7px !important;
+  border-radius: 7px !important;
+  background: rgba(255, 255, 255, .72) !important;
+  border: 1px solid rgba(44, 62, 54, .13) !important;
+  display: flex; flex-direction: column; gap: 2px;
+}
+html[data-theme="night"].ui-v090 #bookSpread .book-palace .bp-hex {
+  background: rgba(255, 255, 255, .04) !important;
+}
+html.ui-v090 #bookSpread .book-palace .bp-name {
+  font-size: 0.78em !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  color: var(--ink) !important;
+  padding-bottom: 3px;
+  margin-bottom: 2px;
+  border-bottom: 1px dashed rgba(44, 62, 54, .15);
+  line-height: 1.3 !important;
+}
+html.ui-v090 #bookSpread .book-palace .bp-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 26px 13px !important;
+  align-items: center !important;
+  gap: 3px !important;
+  font-size: 0.68em !important;
+  line-height: 1.45 !important;
+  color: var(--ink-2, #37403c) !important;
+  white-space: nowrap;
+}
+html.ui-v090 #bookSpread .book-palace .bp-rel {
+  overflow: hidden; text-overflow: ellipsis;
+}
+html.ui-v090 #bookSpread .book-palace .bp-yao {
+  display: inline-flex; align-items: center; justify-content: center;
+}
+html.ui-v090 #bookSpread .book-palace .bp-yao .hx-line {
+  width: 24px !important; height: 4px !important;
+}
+html.ui-v090 #bookSpread .book-palace .bp-mark {
+  font-weight: 700; color: #B53D32; text-align: center;
+}

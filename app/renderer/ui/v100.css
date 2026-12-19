@@ -1,0 +1,1168 @@
+/* ==========================================================================
+   六爻书房 v1.0 · 第 1 段：固定侧栏与自动收回 + 首页书封对正 + 灵动岛胶囊光学对齐 + 多端微动效
+   ========================================================================== */
+:root {
+  --v100-spring: cubic-bezier(0.22, 1.22, 0.36, 1);
+  --v100-fluent: cubic-bezier(0.16, 1, 0.3, 1);
+  --v100-pill-py: 6px;
+  --v100-pill-px: 14px;
+  --v100-pill-px-ico-l: 10px;
+  --v100-pill-px-ico-r: 13px;
+}
+
+/* 1. 左侧悬浮目录：视口永久固定（滚屏绝不消失）+ 去掉 focus-within 粘滞，点击切换自动收回 */
+html.ui-v090 .rail {
+  position: fixed !important;
+  top: 68px !important;
+  left: 10px !important;
+  width: 60px !important;
+  flex: 0 0 0 !important;
+  padding: 0 !important;
+  z-index: 78 !important;
+  pointer-events: none;
+}
+html.ui-v090 .rail-nav {
+  position: relative !important;
+  top: 0 !important;
+  margin-left: 0 !important;
+  pointer-events: auto;
+  width: 54px !important;
+  transition: width 0.26s var(--v100-fluent), box-shadow 0.24s ease, padding 0.24s ease !important;
+}
+html.ui-v090 .rail-nav:focus-within:not(:hover) {
+  width: 54px !important;
+  padding: 9px 6px !important;
+}
+html.ui-v090 .rail-nav:hover:not(.v100-collapse-lock) {
+  width: 148px !important;
+  padding: 9px 10px !important;
+}
+html.ui-v090 .rail-nav.v100-collapse-lock {
+  width: 54px !important;
+  padding: 9px 6px !important;
+}
+html.ui-v090 .shell {
+  padding-left: 74px !important;
+}
+html.v092-reading .shell {
+  padding-left: 0 !important;
+}
+@media (max-width: 720px) {
+  html.ui-v090 .shell { padding-left: 0 !important; }
+}
+
+/* 2. 首页「继续阅读」：去掉多余白色矩形底托，蓝布书封与书名严格水平中轴对正 */
+html.ui-v090 #homeReading {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+}
+html.ui-v090 #homeReading .read-card-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 18px !important;
+  flex: 1 1 auto !important;
+  padding: 6px 2px 2px !important;
+  margin: 0 !important;
+}
+html.ui-v090 #homeReading #v090HomeBookCover {
+  position: relative !important;
+  flex: 0 0 66px !important;
+  width: 66px !important;
+  height: 94px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 3px 6px 6px 3px !important;
+  overflow: visible !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html.ui-v090 #homeReading #v090HomeBookCover img {
+  width: 66px !important;
+  height: 94px !important;
+  object-fit: cover !important;
+  display: block !important;
+  border-radius: 3px 6px 6px 3px !important;
+  box-shadow: 0 8px 18px rgba(18, 30, 27, 0.22), 0 1px 3px rgba(0, 0, 0, 0.14) !important;
+  transform: none !important;
+}
+html.ui-v090 #homeReading #v090HomeBookCover .rbp-title {
+  position: absolute !important;
+  top: 10px !important; right: 9px !important;
+  width: 15px !important; max-height: 60px !important;
+  font-size: 9.5px !important; line-height: 1.15 !important;
+  overflow: hidden !important;
+}
+html.ui-v090 #homeReading .read-info {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  text-align: left !important;
+}
+html.ui-v090 #homeReading .read-title {
+  font-size: 16.5px !important;
+  line-height: 1.35 !important;
+  margin: 0 !important;
+}
+html.ui-v090 #homeReading .read-meta {
+  font-size: 13px !important;
+  line-height: 1.3 !important;
+  margin: 0 !important;
+}
+
+/* 3. iPhone 灵动岛式胶囊光学对齐系统（动态图标偏移 + 非对称圆弧边距补偿） */
+html.ui-v090 .palette-btn,
+html.ui-v090 .media-tabs button,
+html.ui-v090 .book-filters button,
+html.ui-v090 .v95-shelf-filter button,
+html.ui-v090 .cast-mode-tabs button,
+html.ui-v090 .case-filters button,
+html.ui-v090 .bc-to-plate,
+html.ui-v090 .v95-mini-audio,
+html.ui-v090 .v100-pill,
+html.ui-v090 .btn-ink-solid,
+html.ui-v090 #plate #starRows .star-c {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  line-height: 1.1 !important;
+  vertical-align: middle !important;
+  box-sizing: border-box !important;
+}
+/* 带左侧图标的胶囊：左收紧 0.78×、右舒展 1.12× 抵消圆弧与图标留白 */
+html.ui-v090 .palette-btn {
+  padding: 0 7px 0 11px !important;
+  gap: 7px !important;
+}
+html.ui-v090 .palette-btn svg {
+  flex: 0 0 auto; width: 14px; height: 14px;
+  transform: translateY(-0.5px);
+}
+html.ui-v090 .palette-btn kbd {
+  margin-left: 2px;
+  height: 20px; padding: 0 7px; border-radius: 99px;
+  display: inline-flex; align-items: center; justify-content: center;
+  line-height: 1; font-size: 11px;
+}
+html.ui-v090 .media-tabs button {
+  padding: 7px 14px 7px 11px !important;
+  border-radius: 99px !important;
+  gap: 6px !important;
+}
+html.ui-v090 .media-tabs button .mt-dot,
+html.ui-v090 .media-tabs button svg,
+html.ui-v090 .media-tabs button i {
+  flex: 0 0 auto;
+  transform: translateY(-0.5px);
+}
+html.ui-v090 .book-filters button,
+html.ui-v090 .v95-shelf-filter button,
+html.ui-v090 .case-filters button {
+  padding: 6px 13px !important;
+  border-radius: 99px !important;
+}
+/* 带右侧箭头的按钮（如“选择起卦方式 >”）：右侧略收紧贴合光学重心 */
+html.ui-v090 .btn-ink-solid {
+  padding: 9px 15px 9px 18px !important;
+  border-radius: 99px !important;
+}
+
+/* 4. Windows Fluent + Apple Spring + Shopify 微动效系统 */
+@keyframes v100ViewIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.994); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes v100ModalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.965); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+html.ui-v090 .view.is-in {
+  animation: v100ViewIn 0.28s var(--v100-fluent) both !important;
+}
+html.ui-v090 .bento-card,
+html.ui-v090 .bv6-item,
+html.ui-v090 .case-card,
+html.ui-v090 .set-card {
+  transition: transform 0.22s var(--v100-fluent), box-shadow 0.22s ease, border-color 0.2s ease !important;
+}
+html.ui-v090 .bento-card:hover,
+html.ui-v090 .bv6-item:hover,
+html.ui-v090 .case-card:hover {
+  transform: translateY(-2px);
+}
+html.ui-v090 button:not(:disabled),
+html.ui-v090 .bento-card,
+html.ui-v090 .star-c {
+  transition: transform 0.18s var(--v100-spring), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.16s ease;
+}
+html.ui-v090 button:not(:disabled):active {
+  transform: scale(0.965);
+}
+html.ui-v090 .save-modal.is-on .save-modal-box,
+html.ui-v090 .c-dlg[open] {
+  animation: v100ModalIn 0.22s var(--v100-spring) both;
+}
+/* 减弱动效时全部静默停止 */
+html.still *, html:not(.anim) *, html.reduce-motion * {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+
+/* ==========================================================================
+   第 2 段：学习空间阅读软件级重排 + 修复卦例详情滚屏穿帮
+   ========================================================================== */
+/* 要求 9：彻底取消卦例详情里卦盘的 sticky 叠压，消除向上滚时文字藏在卦象后面的穿帮 */
+html.ui-v090 #view-case .mini-plate,
+html.ui-v090 #view-case .detail-hex,
+html.ui-v090 #view-case .case-detail .plate-head6 {
+  position: static !important;
+  top: auto !important;
+  z-index: auto !important;
+}
+html.ui-v090 #view-case .case-detail-v5 {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 18px !important;
+}
+
+/* 要求 6：学习空间阅读软件级视觉聚焦（主角「继续阅读」大卡 + 右侧精选书架 + 下方藏书阁） */
+.v100-study-hero {
+  display: grid;
+  grid-template-columns: minmax(320px, 1.05fr) minmax(0, 1.55fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+@media (max-width: 1020px) {
+  .v100-study-hero { grid-template-columns: 1fr; }
+}
+.v100-hero-current {
+  display: flex; align-items: center; gap: 20px;
+  padding: 20px 22px; border-radius: 16px;
+  background: linear-gradient(135deg, rgba(252, 254, 253, 0.94), rgba(242, 247, 245, 0.88));
+  border: 1px solid var(--card-rim);
+  box-shadow: 0 10px 26px rgba(18, 32, 28, 0.06);
+  cursor: pointer;
+  transition: transform 0.22s var(--v100-fluent), box-shadow 0.22s ease, border-color 0.2s ease;
+}
+html[data-theme="night"] .v100-hero-current {
+  background: linear-gradient(135deg, rgba(30, 39, 42, 0.92), rgba(24, 32, 34, 0.88));
+}
+.v100-hero-current:hover {
+  transform: translateY(-2px);
+  border-color: rgba(35, 88, 74, 0.36);
+  box-shadow: 0 14px 32px rgba(18, 32, 28, 0.1);
+}
+.v100-hc-cover {
+  position: relative; flex: 0 0 88px; width: 88px; height: 126px;
+  border-radius: 4px 8px 8px 4px;
+  background: url('assets/v090/book-cover-blue.png') center/cover no-repeat;
+  box-shadow: 0 10px 22px rgba(14, 24, 22, 0.26);
+}
+.v100-hc-spine {
+  position: absolute; top: 13px; right: 12px; width: 18px; max-height: 78px;
+  writing-mode: vertical-rl; font-family: var(--font-song); font-size: 11px; font-weight: 700;
+  color: #1f2522; letter-spacing: 0.08em; overflow: hidden; text-align: center;
+}
+.v100-hc-body {
+  flex: 1 1 0%; min-width: 0;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.v100-hc-eyebrow {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11.5px; font-weight: 700; color: #23584A; letter-spacing: 0.08em;
+}
+.v100-hc-title {
+  margin: 0; font-family: var(--font-song); font-size: 20px; font-weight: 700;
+  color: var(--ink); line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.v100-hc-sub {
+  font-size: 12.5px; color: var(--ink-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.v100-hc-prog {
+  display: flex; align-items: center; gap: 10px; margin-top: 2px;
+}
+.v100-hc-bar {
+  flex: 1; height: 6px; border-radius: 99px;
+  background: rgba(35, 88, 74, 0.12); overflow: hidden;
+}
+.v100-hc-bar i {
+  display: block; height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #23584A, #3A806E);
+}
+.v100-hc-pct { font-size: 12px; font-weight: 700; color: #23584A; }
+.v100-hc-actions { margin-top: 4px; display: flex; align-items: center; gap: 10px; }
+
+/* 右侧精选书架在 Hero 中更紧凑清爽 */
+html.ui-v090 .v100-study-hero .study-desk-showcase {
+  margin: 0 !important;
+  padding: 16px 18px 14px !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+}
+html.ui-v090 .v100-study-hero .showcase-shelf-rail {
+  gap: 14px !important;
+  justify-content: space-around !important;
+}
+html.ui-v090 .v100-study-hero .showcase-book {
+  width: 78px !important;
+}
+html.ui-v090 .v100-study-hero .showcase-book .bv6-cover,
+html.ui-v090 .v100-study-hero .showcase-book-cover {
+  width: 78px !important; height: 112px !important;
+}
+
+
+/* ==========================================================================
+   第 3 段：程序摇卦三枚古铜钱 3D 翻转落定动画 + 修复「其它起卦法」弹窗文字溢出
+   ========================================================================== */
+@keyframes v100CoinFlip {
+  0%   { transform: translateY(0) rotateX(0deg) rotateY(0deg) scale(1); }
+  28%  { transform: translateY(-26px) rotateX(270deg) rotateY(140deg) scale(1.12); }
+  62%  { transform: translateY(-10px) rotateX(560deg) rotateY(290deg) scale(1.06); }
+  84%  { transform: translateY(3px) rotateX(705deg) rotateY(355deg) scale(0.96); }
+  100% { transform: translateY(0) rotateX(720deg) rotateY(360deg) scale(1); }
+}
+html.ui-v090 #paneProgram .coins {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 24px !important;
+  padding: 18px 12px 14px !important;
+  perspective: 720px;
+}
+html.ui-v090 #paneProgram .coin-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+html.ui-v090 #paneProgram .coin {
+  position: relative !important;
+  width: 68px !important;
+  height: 68px !important;
+  border-radius: 50% !important;
+  transform-style: preserve-3d !important;
+  transition: transform 0.56s var(--v100-spring) !important;
+  box-shadow: 0 8px 18px rgba(82, 58, 22, 0.24), inset 0 1px 2px rgba(255, 240, 200, 0.55) !important;
+}
+html.ui-v090 #paneProgram .coin-face {
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: 50% !important;
+  backface-visibility: hidden !important;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 32% 28%, #E6C77E, #B58B3B 62%, #7D5B1F 100%) !important;
+  border: 3px solid #6E4F19 !important;
+}
+html.ui-v090 #paneProgram .coin-face.cf-back {
+  transform: rotateY(180deg);
+  background: radial-gradient(circle at 35% 30%, #D2B269, #9A742D 64%, #674A17 100%) !important;
+}
+html.ui-v090 #paneProgram .coin[data-face="back"] {
+  transform: rotateY(180deg);
+}
+html.ui-v090 #paneProgram .coin-wrap.is-tossing .coin {
+  animation: v100CoinFlip 0.62s cubic-bezier(0.22, 0.85, 0.36, 1) both !important;
+}
+html.ui-v090 #paneProgram .coin-wrap:nth-child(2).is-tossing .coin { animation-delay: 0.06s !important; }
+html.ui-v090 #paneProgram .coin-wrap:nth-child(3).is-tossing .coin { animation-delay: 0.12s !important; }
+html.ui-v090 #paneProgram .coin .cf-hole {
+  width: 18px !important; height: 18px !important;
+  background: var(--paper-pure, #F8F7F2) !important;
+  border: 2px solid #5F4314 !important;
+  border-radius: 2px !important;
+}
+html.ui-v090 #paneProgram .coin-label {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--ink-2) !important;
+}
+
+/* 修复「其它起卦法」等所有原生 dialog 弹窗（兼容 .c-dialog 与 .c-dlg）文字顶边溢出与关闭钮换行 */
+dialog.c-dlg,
+dialog.c-dialog {
+  padding: 0 !important;
+  border: 1px solid var(--card-rim, rgba(44, 62, 54, 0.16)) !important;
+  border-radius: 16px !important;
+  background: var(--paper-pure, #ffffff) !important;
+  color: var(--ink, #1f2522) !important;
+  box-shadow: 0 22px 54px rgba(15, 25, 22, 0.22) !important;
+  width: min(500px, 92vw) !important;
+  max-width: 92vw !important;
+  overflow: hidden !important;
+}
+dialog.c-dlg::backdrop,
+dialog.c-dialog::backdrop {
+  background: rgba(16, 26, 24, 0.38);
+  backdrop-filter: blur(4px);
+}
+dialog.c-dlg > form,
+dialog.c-dialog > form,
+dialog.c-dlg .c-dlg-form {
+  padding: 20px 22px 18px !important;
+  margin: 0 !important;
+  display: flex !important; flex-direction: column !important; gap: 14px !important;
+}
+dialog.c-dlg .c-dlg-head,
+dialog.c-dlg header,
+dialog.c-dialog header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 0 0 12px 0 !important;
+  border-bottom: 1px solid var(--line, rgba(44, 62, 54, 0.1)) !important;
+}
+dialog.c-dlg h2, dialog.c-dlg h3,
+dialog.c-dialog h2, dialog.c-dialog h3 {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 17.5px !important;
+  line-height: 1.3 !important;
+  color: var(--ink) !important;
+}
+dialog.c-dlg .c-dlg-x,
+dialog.c-dialog header button {
+  width: 30px !important; height: 30px !important; min-width: 30px !important;
+  border-radius: 99px !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  border: none !important; background: var(--surface-2) !important; color: var(--ink-2) !important;
+  cursor: pointer; margin: 0 !important; padding: 0 !important;
+}
+dialog.c-dlg .c-dlg-body,
+dialog.c-dialog .c-dialog-body {
+  display: flex !important; flex-direction: column !important; gap: 10px !important;
+}
+dialog.c-dlg .c-dlg-foot,
+dialog.c-dlg menu,
+dialog.c-dialog footer {
+  display: flex !important; align-items: center !important; justify-content: flex-end !important; gap: 10px !important;
+  margin: 4px 0 0 !important; padding: 0 !important;
+}
+
+
+/* ==========================================================================
+   第 4 段：全幅卦象全屏去框露出水墨背景 + 删爻位列 + 静卦居中 + 伏卦切换 + 存入卦例双栏
+   ========================================================================== */
+/* 全屏去框：占满除固定目录与顶栏外的全区，取消大白卡片框让水墨背景自然透出 */
+html.ui-v090.plate-is-full #view-cast {
+  max-width: none !important;
+  width: 100% !important;
+  padding: 0 24px 28px 14px !important;
+}
+html.ui-v090 #plate,
+html.ui-v090 #plate .plate-layout,
+html.ui-v090 #plate .plate-main-sheet,
+html.ui-v090 #plate .plate-side-sheet {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  max-width: none !important;
+  width: 100% !important;
+}
+html.ui-v090 #plate .plate-main-sheet {
+  padding: 6px 8px 14px !important;
+}
+html.ui-v090 #plate .plate-seal { display: none !important; }
+html.ui-v090 #plate .v100-plate-title-row {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+}
+html.ui-v090 #plate .v100-cat-pill {
+  padding: 4px 11px !important; border-radius: 99px !important;
+  background: rgba(35, 88, 74, .11); color: #23584A;
+  font-size: 12px; font-weight: 600;
+}
+html.ui-v090 #plate .v100-gender-pill {
+  padding: 4px 10px !important; border-radius: 99px !important;
+  background: rgba(181, 61, 50, .10); color: #A93B31;
+  font-size: 12px; font-weight: 600;
+}
+html.ui-v090 #plate .plate-top-actions {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+html.ui-v090 #plate #v100ToggleFullFu[aria-pressed="true"] {
+  background: #23584A !important; color: #fff !important; border-color: #23584A !important;
+}
+
+/* 星煞：去爻位字样，可点击，选中态醒目高亮 + 对应卦爻地支高亮 */
+html.ui-v090 #plate .plate-stars-top {
+  background: rgba(255, 255, 255, 0.52) !important;
+  backdrop-filter: blur(8px) !important;
+}
+html[data-theme="night"].ui-v090 #plate .plate-stars-top {
+  background: rgba(24, 32, 34, 0.56) !important;
+}
+html.ui-v090 #plate #starRows .star-c {
+  cursor: pointer !important;
+  user-select: none;
+}
+html.ui-v090 #plate #starRows .star-c.v100-star-active {
+  background: #23584A !important;
+  border-color: #23584A !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(35, 88, 74, .28) !important;
+}
+html.ui-v090 #plate #starRows .star-c.v100-star-active b,
+html.ui-v090 #plate #starRows .star-c.v100-star-active i {
+  color: #fff !important;
+}
+html.ui-v090 #plate .plate6-row.v100-branch-hl,
+html.ui-v090 #plate .plate6-row.is-branch-lit {
+  background: rgba(235, 193, 94, 0.28) !important;
+  box-shadow: inset 3px 0 0 #B58020 !important;
+  border-radius: 8px;
+}
+
+/* 四柱卡片透出轻盈磨砂，不封死背景 */
+html.ui-v090 #plate .ph6-pillars-card {
+  background: rgba(255, 255, 255, 0.56) !important;
+  border: 1px solid rgba(44, 62, 54, 0.12) !important;
+}
+html[data-theme="night"].ui-v090 #plate .ph6-pillars-card {
+  background: rgba(24, 32, 34, 0.6) !important;
+}
+
+/* 卦象整体：伏卦独立整列置于本卦左侧；取消整行泛红，仅高亮动爻符号；毛笔水墨爻线 */
+html.ui-v090 #plate .plate6,
+html.ui-v090 .case-detail .plate6 {
+  max-width: 1080px !important;
+  margin: 0 auto !important;
+}
+html.ui-v090 #plate .plate6 .p6-pos,
+html.ui-v090 #plate .plate6-head .p6-pos,
+html.ui-v090 .case-detail .plate6 .p6-pos,
+html.ui-v090 .case-detail .plate6-head .p6-pos {
+  display: none !important;
+}
+html.ui-v090 #plate .plate6-head,
+html.ui-v090 #plate .plate6-row {
+  grid-template-columns: minmax(146px, 0.74fr) 44px minmax(290px, 1.28fr) 24px minmax(250px, 1.08fr) !important;
+  gap: 8px !important;
+}
+html.ui-v090 #plate .plate6-row.is-moving,
+html.ui-v090 .case-detail .plate6-row.is-moving,
+html.ui-v090 .v100-sm-plate-clone .plate6-row.is-moving {
+  background: transparent !important;
+}
+html.ui-v090 #plate .plate6-row:hover {
+  background: rgba(44, 62, 54, 0.045) !important;
+}
+html.ui-v090 #plate .plate6-row.is-branch-lit,
+html.ui-v090 #plate .plate6-row.v100-branch-hl {
+  background: rgba(235, 193, 94, 0.28) !important;
+  box-shadow: inset 3px 0 0 #B58020 !important;
+}
+/* 卦名三列标题：伏卦 · 本卦 · 变卦 */
+html.ui-v090 #plate .plate-hex-pair {
+  display: grid !important;
+  grid-template-columns: minmax(146px, 0.74fr) minmax(290px, 1.28fr) minmax(250px, 1.08fr) !important;
+  max-width: 1080px !important;
+  gap: 20px !important;
+  padding-left: 0 !important;
+  text-align: left !important;
+}
+html.ui-v090 #plate .plate-hex-pair .php-fu strong {
+  font-size: 18px !important;
+  color: var(--ink-2) !important;
+}
+html.ui-v090 #plate.is-static-hex .plate-hex-pair {
+  grid-template-columns: minmax(150px, 0.78fr) minmax(300px, 1.25fr) !important;
+  max-width: 780px !important;
+}
+/* 左侧伏卦列 */
+html.ui-v090 .plate6-head .p6-fu-col {
+  font-weight: 700;
+  color: var(--ink-2);
+}
+html.ui-v090 .plate6-row .p6-fu-col {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+html.ui-v090 .plate6-row .p6-fu-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  flex: 0 0 17px;
+  background: rgba(44, 62, 54, 0.08);
+  color: var(--ink-3);
+}
+html.ui-v090 .plate6-row .p6-yao-mini {
+  width: 24px;
+  height: 7px;
+  flex: 0 0 24px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-2);
+}
+html.ui-v090 .plate6-row .p6-yao-mini .yao-brush-svg {
+  width: 100%;
+  height: 7px;
+  display: block;
+}
+html.ui-v090 .plate6-row .p6-fu-txt {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 0;
+  white-space: nowrap;
+}
+html.ui-v090 .plate6-row .p6-fu-txt b {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+html.ui-v090 .plate6-row .p6-fu-txt em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+html.ui-v090 .plate6-row .p6-fu-col.is-ref {
+  opacity: 0.62;
+}
+html.ui-v090 .plate6-row .p6-fu-col.is-missing {
+  opacity: 1;
+}
+html.ui-v090 .plate6-row .p6-fu-col.is-missing .p6-fu-badge {
+  background: rgba(178, 51, 39, 0.13);
+  color: #B23327;
+}
+html.ui-v090 .plate6-row .p6-fu-col.is-missing .p6-yao-mini {
+  color: #7D3B26;
+}
+html.ui-v090 .plate6-row .p6-fu-col.is-missing .p6-fu-txt b {
+  color: #8A2E20;
+  font-weight: 700;
+}
+html.ui-v090 .plate6-row .p6-fu-col.is-missing .p6-fu-txt em {
+  color: #7D5836;
+}
+html.ui-v090 #plate:not(.show-full-fu) .plate6-row .p6-fu-col.is-ref > *,
+html.ui-v090 .v100-sm-plate-clone:not(.show-full-fu) .plate6-row .p6-fu-col.is-ref > * {
+  visibility: hidden !important;
+}
+/* 暂时隐藏全幅卦象与存卦预览的表格表头栏 */
+html.ui-v090 #plate .plate6-head,
+html.ui-v090 .v100-sm-plate-clone .plate6-head,
+html.ui-v090 .case-detail .plate6-head {
+  display: none !important;
+}
+/* 本卦与变卦内部对齐 + 毛笔水墨爻线（已去除爻名，保留简洁五栏：爻线 + 六亲 + 干支 + 五行 + 标记） */
+html.ui-v090 #plate .plate6-row .p6-ben,
+html.ui-v090 .case-detail .plate6-row .p6-ben,
+html.ui-v090 .v100-sm-plate-clone .plate6-row .p6-ben {
+  display: grid !important;
+  grid-template-columns: 96px 36px 38px 20px minmax(64px, auto) !important;
+  grid-template-areas: none !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+html.ui-v090 #plate .plate6-row .p6-bian,
+html.ui-v090 .case-detail .plate6-row .p6-bian,
+html.ui-v090 .v100-sm-plate-clone .plate6-row .p6-bian {
+  display: grid !important;
+  grid-template-columns: 90px 36px 38px 20px auto !important;
+  grid-template-areas: none !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+html.ui-v090 #plate .p6-ben > *,
+html.ui-v090 #plate .p6-bian > *,
+html.ui-v090 .case-detail .p6-ben > *,
+html.ui-v090 .case-detail .p6-bian > *,
+html.ui-v090 .v100-sm-plate-clone .p6-ben > *,
+html.ui-v090 .v100-sm-plate-clone .p6-bian > * {
+  grid-area: auto !important;
+  order: 0 !important;
+}
+html.ui-v090 .p6-yao-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  text-align: center;
+}
+html.ui-v090 .p6-yao {
+  height: 11px !important;
+  width: 100% !important;
+  max-width: 96px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  color: var(--ink, #1c2220) !important;
+}
+html.ui-v090 .p6-yao .yao-brush-svg {
+  width: 100%;
+  height: 11px;
+  display: block;
+}
+/* 动爻爻线克制深暖墨，仅动爻符号朱砂高亮 */
+html.ui-v090 .p6-yao.is-move {
+  color: #4D281B !important;
+}
+html[data-theme="night"].ui-v090 .p6-yao.is-move {
+  color: #D7B49E !important;
+}
+html.ui-v090 .p6-yao.is-changed-line {
+  color: var(--ink, #1c2220) !important;
+}
+html.ui-v090 .plate6-row .p6-arrow {
+  color: var(--ink-3) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  opacity: 0.55;
+  text-align: center;
+}
+html.ui-v090 .plate6-row .p6-arrow.on {
+  color: var(--ink-2) !important;
+  opacity: 0.9;
+  font-weight: 700 !important;
+}
+html.ui-v090 .p6-mark {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  white-space: nowrap;
+}
+html.ui-v090 .p6-mark em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+}
+html.ui-v090 .p6-mark .p6-shi {
+  color: #B23327;
+}
+html.ui-v090 .p6-mark .p6-move-sym,
+html.ui-v090 .p6-mark .p6-move,
+html.ui-v090 .p6-mark .p6-kong {
+  color: #B23327 !important;
+}
+html.ui-v090 .p6-mark .p6-move-sym {
+  font-size: 13.5px;
+  line-height: 1;
+}
+html.ui-v090 .plate6-head .p6-head-split {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* 静卦：隐藏变卦列，伏卦 + 本卦居中展示 */
+html.ui-v090 #plate.is-static-hex .php-bian,
+html.ui-v090 #plate.is-static-hex .plate6-head .p6-movecol,
+html.ui-v090 #plate.is-static-hex .plate6-head .is-bian,
+html.ui-v090 #plate.is-static-hex .plate6-row .p6-arrow,
+html.ui-v090 #plate.is-static-hex .plate6-row .p6-bian {
+  display: none !important;
+}
+html.ui-v090 #plate.is-static-hex .plate6 {
+  max-width: 780px !important;
+  margin: 0 auto !important;
+}
+html.ui-v090 #plate.is-static-hex .plate6-head,
+html.ui-v090 #plate.is-static-hex .plate6-row {
+  grid-template-columns: minmax(150px, 0.78fr) 48px minmax(280px, 1.25fr) !important;
+}
+
+/* 存入卦例弹层：宽屏左右双栏（左侧补充星煞 + 伏卦；右侧补充占问背景） */
+html.ui-v090 .save-modal-panel.v100-save-wide {
+  width: min(1220px, 96vw) !important;
+  max-width: 96vw !important;
+  max-height: 90vh !important;
+  background: var(--paper-pure, #FBFBF8) !important;
+  display: flex !important; flex-direction: column !important;
+}
+.v100-sm-plate-clone .plate6 .p6-pos,
+.v100-sm-plate-clone .plate6-head .p6-pos { display: none !important; }
+.v100-sm-plate-clone.is-static-hex .php-bian,
+.v100-sm-plate-clone.is-static-hex .plate6-head .p6-movecol,
+.v100-sm-plate-clone.is-static-hex .plate6-head .is-bian,
+.v100-sm-plate-clone.is-static-hex .plate6-row .p6-arrow,
+.v100-sm-plate-clone.is-static-hex .plate6-row .p6-bian { display: none !important; }
+.v100-sm-plate-clone .plate-pillars-grid { display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; }
+.v100-sm-plate-clone .pillar-card { padding: 5px 8px !important; white-space: nowrap !important; }
+.v100-sm-plate-clone .plate-hex-pair {
+  display: grid !important;
+  grid-template-columns: minmax(120px, 0.72fr) minmax(220px, 1.2fr) minmax(190px, 1fr) !important;
+  gap: 10px !important;
+  padding-left: 0 !important;
+  margin: 8px 0 6px !important;
+}
+.v100-sm-plate-clone.is-static-hex .plate-hex-pair {
+  grid-template-columns: minmax(125px, 0.75fr) minmax(240px, 1.25fr) !important;
+}
+.v100-sm-plate-clone .plate-table-scroll {
+  overflow-x: auto !important;
+}
+html.ui-v090 .v100-sm-plate-clone .plate6 {
+  min-width: 660px !important;
+}
+html.ui-v090 .v100-sm-plate-clone.is-static-hex .plate6 {
+  min-width: 0 !important;
+}
+html.ui-v090 .v100-sm-plate-clone .plate6-head,
+html.ui-v090 .v100-sm-plate-clone .plate6-row {
+  grid-template-columns: minmax(112px, 0.72fr) 34px minmax(230px, 1.32fr) 16px minmax(186px, 1.02fr) !important;
+  gap: 6px !important;
+  font-size: 12px !important;
+}
+html.ui-v090 .v100-sm-plate-clone.is-static-hex .plate6-head,
+html.ui-v090 .v100-sm-plate-clone.is-static-hex .plate6-row {
+  grid-template-columns: minmax(125px, 0.75fr) 38px minmax(240px, 1.25fr) !important;
+}
+html.ui-v090 .v100-sm-plate-clone .plate6-row .p6-ben {
+  grid-template-columns: 38px 34px 30px 14px minmax(56px, auto) !important;
+  gap: 4px !important;
+}
+html.ui-v090 .v100-sm-plate-clone .plate6-row .p6-bian {
+  grid-template-columns: 38px 34px 30px 14px auto !important;
+  gap: 4px !important;
+}
+html.ui-v090 .v100-sm-plate-clone .plate6-row .p6-yao {
+  width: 38px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+}
+html.ui-v090 .v100-sm-plate-clone .plate6-row .p6-kin {
+  white-space: nowrap !important;
+  overflow: visible !important;
+}
+.v100-sm-plate-clone .plate6-row .p6-yao-name { font-size: 11.5px !important; }
+.v100-sm-plate-clone .plate6-row .p6-fu-col { font-size: 11px !important; gap: 3px !important; }
+.v100-sm-plate-clone .plate6-row .p6-fu-badge { width: 14px; height: 14px; flex: 0 0 14px; font-size: 9.5px; }
+.v100-sm-plate-clone .plate6-row .p6-yao-mini { width: 18px; flex: 0 0 18px; }
+.v100-sm-plate-clone .plate-stars-top {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  padding: 8px 10px !important;
+  margin: 8px 0 !important;
+  border-radius: 10px !important;
+  background: var(--paper-pure, #fff) !important;
+  border: 1px solid var(--line) !important;
+}
+.v100-sm-plate-clone .plate-stars-top .plate-stars-k {
+  flex: 0 0 auto !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #23584A !important;
+  background: rgba(35, 88, 74, .1) !important;
+  padding: 2px 7px !important;
+  border-radius: 6px !important;
+  margin: 2px 0 0 !important;
+}
+.v100-sm-plate-clone .plate-stars-top .star-more-toggle { display: none !important; }
+.v100-sm-plate-clone .plate-stars-top .ph6-stars-v {
+  display: block !important;
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+.v100-sm-plate-clone .plate-stars-top .star-cat:nth-child(3) { display: flex !important; }
+.v100-sm-plate-clone .plate-stars-top .star-groups {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  width: 100% !important;
+}
+.v100-sm-plate-clone .plate-stars-top .star-cat {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 4px 6px !important;
+  width: 100% !important;
+}
+.v100-sm-plate-clone .plate-stars-top .star-list6 {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 4px 6px !important;
+  flex: 1 1 0% !important;
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.v100-sm-plate-clone .plate-stars-top .star-c {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 2px 7px !important;
+  font-size: 11.5px !important;
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 6px !important;
+}
+.v100-sm-plate-clone .plate-stars-top .star-c b { min-width: auto !important; }
+/* 卦例详情小盘同步适配左侧伏卦列 */
+html.ui-v090 .case-detail .plate6-head,
+html.ui-v090 .case-detail .plate6-row {
+  grid-template-columns: minmax(120px, 0.72fr) 38px minmax(235px, 1.24fr) 20px minmax(205px, 1.04fr) !important;
+  gap: 6px !important;
+}
+html.ui-v090 .case-detail .plate6-row .p6-ben,
+html.ui-v090 .case-detail .plate6-row .p6-bian {
+  grid-template-columns: 58px 34px 34px 18px auto !important;
+  gap: 4px !important;
+}
+html.ui-v090 .case-detail .plate6-row .p6-fu-col { font-size: 11.5px !important; }
+html.ui-v090 .case-detail .plate6-row .p6-yao-mini { width: 20px; flex: 0 0 20px; }
+.v100-sm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.85fr);
+  gap: 20px;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+@media (max-width: 860px) {
+  .v100-sm-grid { grid-template-columns: 1fr; overflow-y: auto; }
+}
+.v100-sm-left {
+  overflow-y: auto;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface-2, rgba(44, 62, 54, .04));
+  border: 1px solid var(--line);
+}
+.v100-sm-right {
+  display: flex; flex-direction: column; gap: 12px;
+  overflow-y: auto; padding-right: 4px;
+}
+.v100-sm-info-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--line);
+}
+.v100-sm-info-text { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.v100-sm-info-text strong {
+  font-size: 14px; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.v100-verdict-group { display: flex; gap: 8px; flex-wrap: wrap; }
+.v100-verdict-group button {
+  padding: 6px 16px !important; border-radius: 99px !important;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.v100-verdict-group button.is-on {
+  background: #23584A; color: #fff; border-color: #23584A;
+}
+.v100-sm-row-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.v100-yq-tabs { display: inline-flex; gap: 4px; background: var(--surface-2); padding: 2px; border-radius: 99px; }
+.v100-yq-tabs button {
+  border: none; background: transparent; color: var(--ink-2);
+  font-size: 11.5px; padding: 3px 10px; border-radius: 99px; cursor: pointer;
+}
+.v100-yq-tabs button.is-on { background: #23584A; color: #fff; font-weight: 600; }
+.v100-yq-range { display: flex; align-items: center; gap: 8px; }
+.v100-yq-range input { flex: 1; }
+.v100-sm-grow { flex: 1 1 auto; display: flex; flex-direction: column; }
+.v100-sm-grow textarea { flex: 1 1 auto; min-height: 140px; }
+
+
+/* ==========================================================================
+   第 5 段：设置页合并分割线与紧凑子节样式
+   ========================================================================== */
+.v100-set-divider {
+  height: 1px;
+  margin: 14px 0;
+  background: var(--line, rgba(44, 62, 54, .12));
+}
+.v100-set-subblock h2,
+.v100-set-subblock h3 {
+  font-size: 14.5px !important;
+  margin: 0 0 8px !important;
+  color: var(--ink) !important;
+}
+html.ui-v090 #view-settings .settings-grid {
+  align-items: start !important;
+}
+
+/* ==========================================================================
+   第 6 段：画线标注工具样式（透明覆盖层 + 悬浮工具栏 + 暗夜配色补强）
+   ========================================================================== */
+html[data-theme="night"].ui-v090 .p6-mark .p6-move-sym,
+html[data-theme="night"].ui-v090 .p6-mark .p6-move,
+html[data-theme="night"].ui-v090 .p6-mark .p6-kong,
+html[data-theme="night"].ui-v090 .p6-mark .p6-shi {
+  color: #E66D5E !important;
+}
+html[data-theme="night"].ui-v090 .plate6-row .p6-fu-col.is-missing .p6-fu-badge {
+  background: rgba(230, 109, 94, 0.22);
+  color: #F08D7E;
+}
+html[data-theme="night"].ui-v090 .plate6-row .p6-fu-col.is-missing .p6-fu-txt b {
+  color: #F0A38A;
+}
+html[data-theme="night"].ui-v090 .plate6-row .p6-fu-col.is-missing .p6-fu-txt em {
+  color: #CBB99B;
+}
+.plate-draw-stage,
+.pdraw-host {
+  position: relative;
+}
+.pdraw-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 25;
+  pointer-events: none;
+  overflow: visible;
+  touch-action: none;
+}
+.pdraw-svg.is-editing {
+  pointer-events: auto;
+  cursor: crosshair;
+  background: rgba(35, 88, 74, 0.025);
+  outline: 1.5px dashed rgba(35, 88, 74, 0.36);
+  border-radius: 10px;
+}
+.pdraw-svg.is-editing.is-select {
+  cursor: default;
+}
+.pdraw-svg .is-selected {
+  filter: drop-shadow(0 0 3px rgba(178, 51, 39, 0.45));
+}
+.pdraw-handle {
+  fill: #fff;
+  stroke: #23584A;
+  stroke-width: 2.2;
+  cursor: grab;
+}
+.pdraw-handle:active {
+  cursor: grabbing;
+}
+.pdraw-toolbar {
+  position: sticky;
+  top: 8px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+  padding: 6px 10px;
+  border-radius: 99px;
+  background: rgba(252, 253, 252, 0.94);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(35, 88, 74, 0.22);
+  box-shadow: 0 8px 22px rgba(16, 28, 24, 0.12);
+}
+html[data-theme="night"] .pdraw-toolbar {
+  background: rgba(24, 32, 35, 0.94);
+  border-color: rgba(212, 207, 197, 0.2);
+}
+.pdraw-toolbar[hidden] {
+  display: none !important;
+}
+.pdraw-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pdraw-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--line, rgba(44, 62, 54, 0.16));
+  margin: 0 2px;
+}
+.pdraw-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 99px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pdraw-btn:hover:not(:disabled) {
+  background: rgba(35, 88, 74, 0.09);
+  color: var(--ink);
+}
+.pdraw-btn.is-on {
+  background: #23584A;
+  color: #fff !important;
+}
+.pdraw-btn.is-done {
+  background: rgba(35, 88, 74, 0.12);
+  color: #23584A;
+}
+.pdraw-btn.is-danger:hover:not(:disabled) {
+  background: rgba(178, 51, 39, 0.12);
+  color: #B23327;
+}
+.pdraw-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pdraw-colors {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.pdraw-color {
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.pdraw-color i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: block;
+}
+.pdraw-color.is-on {
+  border-color: var(--ink);
+}
+#v100DrawToggle[aria-pressed="true"] {
+  background: #23584A !important;
+  color: #fff !important;
+  border-color: #23584A !important;
+}
+.case-detail .mini-plate .mp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pdraw-case-btn[aria-pressed="true"] {
+  background: #23584A !important;
+  color: #fff !important;
+}

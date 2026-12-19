@@ -1,10 +1,15 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 let MEDIA_ROOT = '';
-try { MEDIA_ROOT = ipcRenderer.sendSync('media:rootSync') || ''; } catch (e) {}
+ipcRenderer.invoke('media:root').then((r) => {
+  MEDIA_ROOT = r || '';
+  try { window.__MEDIA_ROOT = MEDIA_ROOT; } catch (e) {}
+}).catch(() => {});
 
 contextBridge.exposeInMainWorld('desktop', {
-  mediaRoot: MEDIA_ROOT,
+  get mediaRoot() { return MEDIA_ROOT; },
+  booksKeys: () => ipcRenderer.invoke('books:keys'),
+  getBookText: (key) => ipcRenderer.invoke('books:get', key),
   mediaInfo: () => ipcRenderer.invoke('media:info'),
   rescanMedia: () => ipcRenderer.invoke('media:scan'),
   chooseMediaRoot: () => ipcRenderer.invoke('media:chooseRoot'),

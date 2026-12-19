@@ -367,10 +367,11 @@ window.CCore = (() => {
     };
     for(const block of blocks(text,nameMap)){
       if(block.palace){
-        /* 卦宫表：窄窗两列时每个 band 高出一倍，按实际列数估算行数 */
+        /* 卦宫表：4 列横排（窄窗 2 列），按真实像素折算行数绝不溢出 */
         const narrow=typeof window!=='undefined'&&window.innerWidth<=900;
-        const needLines=block.palace.title?(narrow?9:5):(narrow?8:4);
-        if(used>0&&used+needLines>m.lines-1)flush();
+        const pxNeed=block.palace.title?(narrow?360:218):(narrow?330:186);
+        const needLines=Math.max(narrow?9:5.2,pxNeed/(m.lineH||34));
+        if(used>0&&used+needLines>m.lines-0.3)flush();
         if(!start)start=cursor;
         flow.push({t:'palace',p:block.palace});
         used+=needLines;
@@ -427,10 +428,13 @@ window.CCore = (() => {
     return {pages,toc};
   }
   function chartHTML(c){
+    const hasBian=c.rows.some(r=>!!r.bian);
     const line=yin=>`<span class="bc-yao${yin?' yin':''}" aria-label="${yin?'阴爻':'阳爻'}"></span>`;
-    const data=s=>`<span class="bc-rel">${esc(s.slice(0,2))}</span><span class="bc-najia">${esc(s.slice(2))}</span>`;
+    const data=s=>s?`<span class="bc-rel">${esc(s.slice(0,2))}</span><span class="bc-najia">${esc(s.slice(2))}</span>`:'';
     const review=c.issues?.length?`<details class="bc-review"><summary aria-label="查看本段卦例原文">原文</summary><p>${esc(c.issues.join('；'))}</p><pre>${esc([c.title,c.meta,...c.rows.map(r=>r.raw)].filter(Boolean).join('\n'))}</pre></details>`:'';
-    return `<div class="bc-title">${esc(c.title||'')}</div>${c.meta?`<p class="bc-meta">${esc(c.meta)}</p>`:''}<div class="bc-rows">${c.rows.map(r=>`<div class="bc-row${r.beast?'':' no-beast'}"><span>${esc(r.beast)}</span><span class="bc-data">${data(r.ben)}${r.fu?`<small>伏 ${esc(r.fu)}</small>`:''}</span>${line(r.yin)}<span class="bc-mark">${esc(r.mark)}</span><span>${r.moving?'○→':''}</span>${r.bian?line(r.byin):'<span></span>'}<span class="bc-data">${data(r.bian)} <em class="bc-mark">${esc(r.bmark)}</em></span></div>`).join('')}</div>${review}`;
+    const payload=c.rows.length===6?esc(JSON.stringify({title:c.title||'',meta:c.meta||'',rows:c.rows.map(r=>({yin:!!r.yin,moving:!!r.moving}))})):'';
+    const importBtn=payload?`<button type="button" class="bc-to-plate" data-book-chart="${payload}" title="把书中这一卦直接带入全幅卦象核验神煞/伏神并可存入卦例">进排盘</button>`:'';
+    return `<div class="bc-head-row"><div class="bc-title">${esc(c.title||'六爻卦例')}</div>${importBtn}</div>${c.meta?`<p class="bc-meta">${esc(c.meta)}</p>`:''}<div class="bc-rows${hasBian?'':' is-static'}">${c.rows.map(r=>`<div class="bc-row${r.beast?'':' no-beast'}${r.moving?' is-moving':''}"><span class="bc-beast">${esc(r.beast)}</span><span class="bc-yao-cell">${line(r.yin)}</span><span class="bc-data">${data(r.ben)}${r.fu?`<small class="bc-fu">伏${esc(r.fu)}</small>`:''}</span><span class="bc-mark">${esc(r.mark)}</span>${hasBian?`<span class="bc-move">${r.moving?(esc(r.moveSym||(r.yin?'×→':'○→'))):''}</span><span class="bc-yao-cell">${r.bian?line(r.byin):''}</span><span class="bc-data">${data(r.bian)}</span><span class="bc-mark">${esc(r.bmark)}</span>`:''}</div>`).join('')}</div>${review}`;
   }
   function palaceHTML(p){
     if(!p||!p.hexes||!p.hexes.length)return '';
@@ -466,5 +470,152 @@ window.CCore = (() => {
     if(c.rows.some(r=>r.bian&&r.moving!==(r.yin!==r.byin)))issues.push('动爻标记与本变爻形需核对');
     c.issues=issues;return issues;
   }
-  return {calendar,readout,renderWheel,moveWheel,bindWheel,blocks,parseRow,metrics,paginate,chartPage,nextPage,chartHTML,palaceHTML,anchorOf,findAnchorPage,validateChart};
+  function paginateStructured(structBook,m,nameMap){
+    const blocks=structBook&&Array.isArray(structBook.blocks)?structBook.blocks:[];
+    const pages=[],toc=[],blockToPage={},plainParts=[];
+    let cur=[],flow=[],heads=[],used=0,cursor=0,start=0,pdfMin=0,pdfMax=0;
+    const markPdf=(p,pEnd)=>{
+      const a=Number(p)||0,b=Number(pEnd)||a;
+      if(!a)return;
+      if(!pdfMin||a<pdfMin)pdfMin=a;
+      if(b>pdfMax)pdfMax=b;
+    };
+    const flush=()=>{
+      if(cur.length||flow.length){
+        pages.push({paras:cur.slice(),flow:flow.slice(),heads:heads.slice(),start,end:cursor,
+          pdfStart:pdfMin,pdfEnd:pdfMax,indexOnly:false});
+      }
+      cur=[];flow=[];heads=[];used=0;start=cursor;pdfMin=0;pdfMax=0;
+    };
+    const pBands=palaceBands(nameMap);
+    const narrow=typeof window!=='undefined'&&window.innerWidth<=900;
+    const lineH=m.lineH||34;
+    let prevType='';
+    for(let bi=0;bi<blocks.length;bi++){
+      const blk=blocks[bi];
+      if(!blk)continue;
+      /* 目录页结束后进入正文自动另起新页，不把目录尾巴和第一宗实战混在同一页 */
+      if(prevType==='tocline'&&blk.t!=='tocline'&&used>0)flush();
+      prevType=blk.t;
+      if(blk.t==='palaceAll'&&pBands.length){
+        blockToPage[bi]=pages.length;
+        for(const band of pBands){
+          const pxNeed=band.title?(narrow?360:218):(narrow?330:186);
+          const need=Math.max(narrow?9:5.2,pxNeed/lineH);
+          if(used>0&&used+need>m.lines-0.3)flush();
+          if(!flow.length)start=cursor;
+          markPdf(blk.p);
+          flow.push({t:'palace',p:band});
+          used+=need;
+          cursor+=band.hexes.reduce((a,h)=>a+h.name.length+20,0);
+        }
+        continue;
+      }
+      if(blk.t==='img'&&blk.src){
+        const need=Math.min(Math.max(4,m.lines*0.42),Math.max(5,220/lineH));
+        if(used>0&&used+need>m.lines-0.4)flush();
+        if(!flow.length)start=cursor;
+        blockToPage[bi]=pages.length;
+        markPdf(blk.p);
+        flow.push({t:'img',src:blk.src,p:blk.p});
+        used+=need+0.4;
+        cursor+=8;
+        continue;
+      }
+      if(blk.t==='chart'&&blk.rows){
+        const cObj={title:blk.title||'',meta:blk.meta||'',rows:blk.rows};
+        validateChart(cObj,nameMap);
+        const rowCost=Math.max(0.85,30/lineH);
+        const need=1.25+(cObj.meta?0.9:0)+cObj.rows.length*rowCost+0.6;
+        if(used>0&&used+need>m.lines-0.2)flush();
+        if(!flow.length)start=cursor;
+        blockToPage[bi]=pages.length;
+        markPdf(blk.p,blk.pEnd);
+        flow.push({t:'chart',c:cObj});
+        const rawTxt=[cObj.title,cObj.meta,...cObj.rows.map(r=>r.raw||'')].filter(Boolean).join('\n');
+        cur.push(rawTxt);plainParts.push(rawTxt);
+        cursor+=rawTxt.length+1;used+=need;
+        continue;
+      }
+      if(blk.t==='meta'&&blk.lines&&blk.lines.length){
+        const estLines=blk.lines.reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/Math.max(10,m.cpl*1.12))),0);
+        const need=estLines*0.76+0.55;
+        /* 若紧跟卦盘且本页放不下「干支头+整张卦盘」，一起带到下一页，绝不拆散 */
+        const nextIsChart=blocks[bi+1]&&blocks[bi+1].t==='chart';
+        const chartNeed=nextIsChart?(1.25+6*Math.max(0.85,30/lineH)+0.6):0;
+        if(used>0&&used+need+chartNeed>m.lines-0.2)flush();
+        if(!flow.length)start=cursor;
+        blockToPage[bi]=pages.length;
+        markPdf(blk.p);
+        flow.push({t:'meta',lines:blk.lines});
+        const joined=blk.lines.join('\n');
+        cur.push(joined);plainParts.push(joined);
+        cursor+=joined.length+1;used+=need;
+        continue;
+      }
+      if(blk.t==='h1'||blk.t==='h2'){
+        const s=String(blk.s||'').trim();
+        if(!s)continue;
+        const need=(blk.t==='h1'?2.4:1.9)+Math.max(0,Math.ceil(s.length/Math.max(8,m.cpl*0.85))-1);
+        /* 若 h2 后紧跟「干支信息+卦盘」（如实战案例标题），一起判断是否留在本页，不让标题孤零零落单在页底 */
+        let tailNeed=1.5;
+        if(blk.t==='h2'&&blocks[bi+1]&&blocks[bi+1].t==='meta'&&blocks[bi+2]&&blocks[bi+2].t==='chart'){
+          const ml=(blocks[bi+1].lines||[]).length;
+          tailNeed=ml*0.76+0.55+(1.25+6*Math.max(0.85,30/lineH)+0.6);
+        }
+        if(used>0&&m.lines-used<Math.max(3.5,need+tailNeed))flush();
+        if(!flow.length)start=cursor;
+        blockToPage[bi]=pages.length;
+        markPdf(blk.p);
+        heads.push(s);cur.push(s);plainParts.push(s);
+        flow.push({t:blk.t,s,sub:blk.sub||'',al:blk.al||''});
+        cursor+=s.length+1;used+=need;
+        continue;
+      }
+      if(blk.t==='tocline'){
+        const s=String(blk.s||'').trim();
+        if(!s)continue;
+        const need=Math.max(1,Math.ceil(s.length/Math.max(10,m.cpl*1.15)))*0.78+0.15;
+        if(used>0&&used+need>m.lines-0.3)flush();
+        if(!flow.length)start=cursor;
+        blockToPage[bi]=pages.length;
+        markPdf(blk.p);
+        cur.push(s);plainParts.push(s);
+        flow.push({t:'tocline',s});
+        cursor+=s.length+1;used+=need;
+        continue;
+      }
+      /* 普通段落 / 原注 / 求测背景 / 居中题词 / 加粗段 */
+      let rem=String(blk.s||'').trim();
+      if(!rem)continue;
+      const st=blk.st||'';
+      const isNoteOrBg=(st==='note'||st==='bg');
+      const effCpl=Math.max(8,Math.floor(m.cpl*(isNoteOrBg?0.94:1)));
+      let firstSlice=true;
+      while(rem.length){
+        let avail=Math.floor(m.lines-used-0.75);
+        if(avail<1){flush();avail=Math.max(1,Math.floor(m.lines-0.5));}
+        if(!flow.length)start=cursor;
+        if(firstSlice)blockToPage[bi]=pages.length;
+        /* 首行缩进约占 2 字，按真实段首/续段区分；段距预留充足避免 20~30px 轻微溢出 */
+        const cap=Math.max(effCpl,avail*effCpl-(firstSlice&&st!=='center'?2:0));
+        const chunk=rem.slice(0,cap);
+        markPdf(blk.p);
+        cur.push(chunk);plainParts.push(chunk);
+        flow.push({t:'p',s:chunk,st,cont:!firstSlice});
+        cursor+=chunk.length+(rem.length===chunk.length?1:0);
+        used+=Math.ceil((chunk.length+(firstSlice&&st!=='center'?2:0))/effCpl)+(rem.length>chunk.length?0.2:(isNoteOrBg?0.85:0.62));
+        rem=rem.slice(chunk.length);
+        firstSlice=false;
+        if(rem.length)flush();
+      }
+    }
+    flush();
+    (structBook.toc||[]).forEach(item=>{
+      const pg=blockToPage[item.b];
+      if(pg!==undefined)toc.push({label:item.label,page:pg,offset:(pages[pg]&&pages[pg].start)||0,pdfPage:item.p||0});
+    });
+    return {pages,toc,plainText:plainParts.join('\n')};
+  }
+  return {calendar,readout,renderWheel,moveWheel,bindWheel,blocks,parseRow,metrics,paginate,paginateStructured,chartPage,nextPage,chartHTML,palaceHTML,anchorOf,findAnchorPage,validateChart};
 })();

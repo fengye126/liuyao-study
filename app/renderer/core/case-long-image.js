@@ -38,7 +38,7 @@
       var moving=!!(yao&&yao.classList.contains('is-move'));
       var yin=!!(yao&&yao.classList.contains('is-yin'));
       var marks=[]; if(ben) ben.querySelectorAll('.p6-mark em').forEach(function(e){ marks.push(String(e.textContent||'').trim()); });
-      var fu=txt(ben,'.p6-sub');
+      var fu=txt(ben,'.p6-sub') || txt(r,'.p6-fu-col.is-missing .p6-fu-txt');
       var col=moving?seal:ink;
       g.fillStyle=ink2; g.font='400 20px "Songti SC",serif'; g.fillText(beast,72,y);
       g.fillStyle=ink; g.font='500 24px "Songti SC",serif';
