@@ -1,13 +1,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-let MEDIA_ROOT = '';
-ipcRenderer.invoke('media:root').then((r) => {
-  MEDIA_ROOT = r || '';
-  try { window.__MEDIA_ROOT = MEDIA_ROOT; } catch (e) {}
-}).catch(() => {});
+const MEDIA_ROOT = ipcRenderer.sendSync('media:rootSync') || '';
 
 contextBridge.exposeInMainWorld('desktop', {
-  get mediaRoot() { return MEDIA_ROOT; },
+  testMode: ipcRenderer.sendSync('app:testMode'),
+  mediaRoot: MEDIA_ROOT,
+  localVideo: ipcRenderer.sendSync('media:localVideo'),
   booksKeys: () => ipcRenderer.invoke('books:keys'),
   getBookText: (key) => ipcRenderer.invoke('books:get', key),
   mediaInfo: () => ipcRenderer.invoke('media:info'),
@@ -22,10 +20,9 @@ contextBridge.exposeInMainWorld('desktop', {
   checkUpdate: () => ipcRenderer.invoke('app:checkUpdate'),
   importData: () => ipcRenderer.invoke('data:import'),
   dataStatus: () => ipcRenderer.invoke('data:status'),
-  backupData: () => ipcRenderer.invoke('data:backup'),
+  backupData: payload => ipcRenderer.invoke('data:backup', payload),
   revealData: () => ipcRenderer.invoke('data:reveal'),
   restorePick: () => ipcRenderer.invoke('data:restorePick'),
-  restoreApply: (file) => ipcRenderer.invoke('data:restoreApply', file),
   lanInfo: () => ipcRenderer.invoke('lan:info'),
   lanRegenPair: () => ipcRenderer.invoke('lan:regenPair'),
   lanPushCases: (list) => ipcRenderer.invoke('lan:pushCases', list),

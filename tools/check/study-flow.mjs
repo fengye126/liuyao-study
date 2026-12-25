@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {runDesktop,desktopActions} from './desktop-harness.mjs';
+
+await runDesktop(async({ev,report})=>{
+  const {run,until,click,reload}=desktopActions(ev);
+  const open=async()=>{
+    await ev("window.__ensureStudyData()");
+    await ev("CApp.openReader('book','增删卜易-野鹤老人着古吴版简体重排')");
+    await until("CApp.readerMatches('用神').length>10");
+    await sleep(650);
+  };
+  report.stage='书内查找和定位';
+  await open();
+  await click('#cBookSearch');
+  await run(()=>{
+    const q=document.querySelector('#cBookQuery');
+    q.value='用神';q.dispatchEvent(new Event('input'));
+    q.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+  });
+  await until("!document.querySelector('dialog[open]') && !!document.querySelector('#bookSpread mark.c-search-mark')");
+  await sleep(150);
+  await click('#cBookSearch');
+  await ev("document.querySelector('#cBookQuery').value='用神';document.querySelector('#cBookQuery').dispatchEvent(new Event('input'))");
+  await until("document.querySelectorAll('#cBookResults [data-hit]').length>9");
+  await click('#cBookResults [data-hit="9"]');await sleep(450);
+  report.page=await ev('CApp.reading().page');
+  assert(report.page>0);
+  report.quote=await run(()=>{
+    const node=document.querySelector('#bookSpread mark.c-search-mark');
+    if(!node)return false;
+    const s=getSelection(),range=document.createRange();
+    range.selectNodeContents(node);s.removeAllRanges();s.addRange(range);
+    const b=document.querySelector('#cBookNotes');
+    b.dispatchEvent(new PointerEvent('pointerdown'));b.click();
+    return document.querySelector('dialog[open] blockquote')?.textContent;
+  });
+  assert.equal(report.quote,'用神');
+  report.stage='摘录和练习写入失败重试';
+  const fail=()=>ev(`window.__set=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(k==='liuyao-c-learning-v1')throw new DOMException('模拟写满','QuotaExceededError');
+      return window.__set.call(this,k,v);
+    };true`);
+  const reset=()=>ev('Storage.prototype.setItem=window.__set;true');
+  await ev("document.querySelector('#cQuoteNote').value='读书专项';CStudy.setPracticeDraft('qa','草稿')");
+  await fail();
+  const save='dialog[open] [value=save]';
+  await click(save);
+  assert.deepEqual(await ev("[CStudy.listNotes().length,document.activeElement.value,CStudy.savePractice('qa','记录'),CStudy.practiceDraft('qa'),CStudy.attemptsFor('qa').length]"),[0,'读书专项',false,'草稿',0]);
+  await reset();await click(save);
+  assert(await ev("CStudy.savePractice('qa','记录')"));
+  await reload();await open();
+  report.resumed=await ev('CApp.reading().page');
+  assert.equal(report.resumed,report.page);
+  report.persisted=await ev("[CStudy.listNotes().length,CStudy.listNotes()[0].reference.quote,CStudy.attemptsFor('qa').length,CStudy.practiceDraft('qa')]");
+  assert.deepEqual(report.persisted,[1,'用神',1,'']);
+  report.stage='笔记查找、编辑与删除保护';
+  await ev('CStudy.openNoteLibrary()');
+  const query=text=>ev("document.querySelector('#cNoteQuery').value="+JSON.stringify(text)+";document.querySelector('#cNoteQuery').dispatchEvent(new Event('input'))");
+  await query('绝无此词');assert.equal(await ev("document.querySelectorAll('#cNoteList article').length"),0);
+  await query('读书专项');await click('#cNoteList [data-edit]');
+  await ev("document.querySelector('#cNoteText').value='   '");await click(save);
+  assert.equal(await ev('document.activeElement.id'),'cNoteText');
+  await ev("document.querySelector('#cNoteText').value='笔记修改'");await fail();await click(save);
+  assert.deepEqual(await ev("[CStudy.listNotes()[0].note,document.activeElement.value]"),['读书专项','笔记修改']);
+  await reset();await click(save);
+  await reload();
+  assert.equal(await ev("CStudy.listNotes()[0].note"),'笔记修改');
+  await ev('CStudy.openNoteLibrary()');
+  await query('笔记修改');
+  await click('#cNoteList [data-del]');
+  const confirm='dialog[open][aria-label="删除这条笔记？"] [value=confirm]';
+  await fail();
+  await click(confirm);
+  await until("!!document.querySelector('dialog[open] [role=alert]:not([hidden])')");
+  assert.equal(await ev("CStudy.listNotes()[0].note"),'笔记修改');
+  await reset();
+  await click(confirm);
+  await until("CStudy.listNotes().length===0");
+  assert.deepEqual(await ev("[document.querySelector('dialog[open] #cNoteQuery').value,document.activeElement.id]"),
+    ['笔记修改','cNoteQuery']);
+  await reload();
+  assert.equal(await ev("CStudy.listNotes().length"),0);
+  report.deleteRetry='删除写入失败后原地重试，保留查询并验证重载';
+  report.stage='通过';
+});

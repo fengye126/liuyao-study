@@ -1,68 +1,52 @@
-# -*- coding: utf-8 -*-
-"""仓库自检：语法、构建可复现。用法：python tools/check/run.py"""
-import shutil
+"""主线自检。Windows 上从仓库根目录运行 python tools/check/run.py [--desktop] [--media]。"""
+import argparse
+import re
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 repo = Path(__file__).resolve().parents[2]
-app = repo / "app"
-fails = []
+app = repo / 'app'
+here = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--desktop', action='store_true', help='另跑隔离桌面、备份及手机页回环')
+parser.add_argument('--performance',action='store_true',help='另测启动、切页、筛选和键盘操作，按重复工作次数验收')
+parser.add_argument('--media', action='store_true', help='另测本机资料，需要指定 LIUYAO_MEDIA_ROOT')
+args = parser.parse_args()
 
-def run(cmd, cwd=None):
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", shell=False)
-    return r.returncode, (r.stdout or "") + (r.stderr or "")
+def run(*cmd):
+    subprocess.run(cmd, check=True, cwd=repo)
 
-# 1) JS 语法
-targets = [app / "main.js", app / "preload.js", app / "lan.js"]
-targets += sorted((app / "renderer" / "方案预览").glob("*.js"))
-node = shutil.which("node")
-if node:
-    for f in targets:
-        code, out = run([node, "--check", str(f)])
-        if code != 0:
-            fails.append("语法错误 %s: %s" % (f.name, out.strip()[:200]))
-    print("语法检查：%d 个文件" % len(targets))
-else:
-    print("跳过语法检查（未找到 node）")
+# 主线只保留水墨五主题，同样的约束还会在两种候选 ASAR 上检查。
+renderer = app/'renderer'
+theme_ids = re.findall(r'data-theme-opt="([^"]+)"', (renderer/'index.html').read_text(encoding='utf8'))
+if theme_ids != ['mist','rain','ink','night','maple'] or (renderer/'ui/film.css').exists() or any((renderer/'ui/assets/v200').rglob('*')):
+    raise SystemExit('水墨五主题基线不符，请检查独立对照版素材是否误入主线')
+print('PASS 主线只包含水墨五主题', flush=True)
 
-# 1.5) 历法金样例
-code, out = run([node, str(repo / "tools" / "check" / "astro_golden.cjs")]) if node else (0, "skip")
-if code != 0:
-    fails.append("历法金样例失败：" + out.strip()[-300:])
-else:
-    print(out.strip()[:120])
-
-# 2) 构建可复现：重建后与 app/renderer/index.html 比对（忽略 bridge 注入行）
-before = (app / "renderer" / "index.html").read_text(encoding="utf-8")
-code, out = run([sys.executable, str(repo / "tools" / "build" / "run.py")])
-if code != 0:
-    fails.append("构建失败：" + out.strip()[-300:])
-else:
-    after = (app / "renderer" / "index.html").read_text(encoding="utf-8")
-    tag = '<script src="方案预览/desktop-bridge.js"></script>\n'
-    if before.replace(tag, "") != after.replace(tag, ""):
-        fails.append("构建产物与仓库内产品页不一致（说明 index.html 被手改过或未提交）")
-    else:
-        print("构建可复现：一致")
-
-# 3) 关键文件存在
-for rel in ["src/index.html", "tools/build/run.py", "LICENSE", "app/renderer/方案预览/desktop-bridge.js"]:
-    if not (repo / rel).exists():
-        fails.append("缺少文件：" + rel)
-
-# 4) 安装包冒烟（有 dist 才跑）
-if node:
-    code, out = run([node, str(repo / "tools" / "check" / "package_smoke.cjs")])
-    print(out.strip()[:200])
-    if code != 0:
-        fails.append("安装包冒烟失败：" + out.strip()[-400:])
-
-print()
-if fails:
-    print("FAIL")
-    for f in fails:
-        print(" -", f)
-    sys.exit(1)
-print("PASS")
+files = [*app.glob('*.js'), *(app/'renderer').rglob('*.js'), *here.glob('*.cjs'),
+         *here.glob('*.mjs'), repo/'tools/dev-start.cjs']
+for file in files:
+    run('node', '--check', file)
+    if file.is_relative_to(app) and any(b in file.read_bytes() for b in
+            (b'BaiduNetdiskDownload', '09_原型'.encode(), 'D:/六爻工具'.encode())):
+        raise SystemExit(f'发现开发目录引用 {file}')
+print(f'语法通过 {len(files)} 个文件，应用脚本未匹配已知开发路径', flush=True)
+for script in ('astro_golden.cjs','plate.cjs','inbox.cjs'):
+    run('node', here/script)
+with tempfile.TemporaryDirectory(prefix='liuyao-check-') as temp:
+    archives = []
+    for name in ('a','b'):
+        out = Path(temp) / name
+        run(sys.executable, '-X', 'utf8', repo/'tools/build/run.py', '--output', out)
+        archives.append(out/'win-unpacked/resources/app.asar')
+    run('node', here/'package_smoke.cjs', *archives)
+if args.desktop:
+    for script in ('desktop.mjs','storage.mjs','case-flow.mjs','study-flow.mjs','interactions.mjs','boundaries.mjs','lan.cjs'):
+        run('node', here/script)
+if args.performance:
+    run('node', here/'performance.mjs')
+if args.media:
+    run('node', here/'media.mjs')
+print('PASS 本次选定的检查全部通过')

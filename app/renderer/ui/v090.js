@@ -57,32 +57,7 @@
       }
     } catch (e) {}
 
-    /* 2. 卦例档案首页卡片 */
-    try {
-      var list = (window.CApp && typeof window.CApp.cases === 'function') ? window.CApp.cases() : [];
-      var target = list.find(function (c) { return c.revisit; }) || list[0] || null;
-      var qEl = $('#v090HomeCaseQ'), fEl = $('#v090HomeCaseFlag'), sEl = $('#v090HomeCaseSub');
-      if (target) {
-        if (qEl) qEl.textContent = (window.CApp.isSampleCase(target) ? '示例 · ' : '') + (target.q || '未命名卦例');
-        if (fEl) {
-          fEl.innerHTML = '<i class="seal-dot"></i> ' + (esc(window.CApp.caseStatus(target)));
-          fEl.classList.toggle('is-done', !target.revisit);
-        }
-        if (sEl) sEl.textContent = (target.hex || '') + (target.change ? (' 之 ' + target.change) : '') + (target.jingguo ? (' · ' + target.jingguo.slice(0, 18)) : '');
-      }
-    } catch (e) {}
   }
-
-  /* 3. 首页斜放立体线装书竖题签同步 */
-  window.CHomeReadingExtra = function (target, pct) {
-    var p = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
-    var spine = $('#v090HomeBookSpine');
-    var badge = $('#v090HomeBookBadge');
-    if (spine && target && target.title) {
-      spine.textContent = String(target.title).replace(/[《》]/g, '').replace(/[·—\-].*$/, '').trim().slice(0, 5);
-    }
-    if (badge) badge.textContent = p > 0 ? (p + '%') : '';
-  };
 
   /* 4. 学习空间一屏书房：左录音速览 + 右三幅讲解图与视频提取码 */
   function audioKey(src) {
@@ -180,7 +155,7 @@
       var last = readLastAudio();
       window.CApp.playAudio(button, {
         forcePlay: true,
-        resumeAt: sameTrack(last?.src, src) ? last.time : 0
+        resumeAt: sameTrack(last?.src, src) ? last.time : window.CAudioResume(src)
       });
     }
   }
@@ -209,8 +184,17 @@
   function readLastAudio() {
     try { return JSON.parse(localStorage.getItem(LAST_AUDIO_KEY) || 'null'); } catch (e) { return null; }
   }
+  window.CAudioResume=function(src){
+    const last=readLastAudio();
+    if(sameTrack(last?.src,src))return last.time;
+    return Array.isArray(last?.recent)?last.recent.find(r=>sameTrack(r?.src,src))?.time:null;
+  };
   function saveLastAudio(patch) {
     try {
+      const last=readLastAudio();
+      const recent=Array.isArray(last?.recent)?last.recent:[];
+      if(last?.src&&!sameTrack(last.src,patch.src))recent.unshift({src:last.src,time:last.time});
+      patch.recent=recent.filter(r=>r?.src&&!sameTrack(r.src,patch.src)).slice(0,49);
       localStorage.setItem(LAST_AUDIO_KEY, JSON.stringify(patch));
     } catch (e) {}
   }
@@ -239,17 +223,82 @@
         if (!src || (!force && Date.now() - lastWrite < 1200)) return;
         var prior = readLastAudio();
         if (!force && el.paused) return;
-        if (el.id === 'lessonAudio' && el.paused && !sameTrack(src, prior?.src)) return;
+        if(el.paused&&!sameTrack(src,prior?.src))return;
+        if(!el.readyState||el.error)return;
         lastWrite = Date.now();
         var title = (el.id === 'mediaAudio' ? $('#apTitle') : $('#lessonTitle'))?.textContent || '课程录音';
         saveLastAudio({ src: src, title: title, time: el.ended ? 0 : (el.currentTime || 0), duration: Number.isFinite(el.duration) ? el.duration : 0 });
         paintAudio();
       }
-      el.addEventListener('play', function () { track(true); renderStudyOverview($('#v090StudyAudioQuickQ')?.value); });
+      el.addEventListener('play', function () {
+        CVideoProgress.pause();
+        const other=el.id==='mediaAudio'?$('#lessonAudio'):$('#mediaAudio');
+        if(other&&!other.paused)other.pause();
+        renderStudyOverview($('#v090StudyAudioQuickQ')?.value);
+      });
+      el.addEventListener('playing',function(){track(true)});
+      el.addEventListener('liuyao:track-switch',function(){track(true)});
+      window.addEventListener('pagehide',function(){if(!el.paused)track(true)});
+      if(el.id==='mediaAudio')el.addEventListener('ratechange',function(){
+        if(el.readyState&&[.75,1,1.25,1.5,2].includes(el.playbackRate)){
+          try{localStorage.setItem('liuyao.v083.audioRate',String(el.playbackRate))}catch{}
+        }
+      });
       el.addEventListener('pause', function () { track(true); });
       el.addEventListener('ended', function () { track(true); });
       el.addEventListener('seeked', function () { track(true); });
       el.addEventListener('timeupdate', function () { track(false); });
+    });
+  }
+
+  function bindCalendar() {
+    const dialog = $('#monthCalendar');
+    const grid = $('#monthDays');
+    let selected;
+    function showDay(date) {
+      selected = date;
+      const year = date.getFullYear();
+      const month = date.getMonth();
+      const last = new Date(year, month + 1, 0).getDate();
+      const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+      const title = year + '年' + (month + 1) + '月';
+      if ($('#monthName').textContent !== title) {
+        $('#monthName').textContent = title;
+        grid.replaceChildren();
+        for (const label of '一二三四五六日') {
+          const span = document.createElement('span');
+          span.textContent = label;
+          grid.append(span);
+        }
+        for (let day = 1; day <= last; day++) {
+          const button = document.createElement('button');
+          if (day === 1) button.style.gridColumnStart = offset + 1;
+          button.textContent = day;
+          button.onclick = () => showDay(new Date(year, month, day, 12));
+          grid.append(button);
+        }
+      }
+      $$('button', grid).forEach(button => {
+        button.setAttribute('aria-pressed', String(Number(button.textContent) === date.getDate()));
+      });
+      const cal = window.CCore.calendar(window.LiuYaoNS || window.LiuYao, date);
+      $('#dayDetail').textContent = cal.solar + '　农历' + cal.lunar + '\n' +
+        cal.year + '年 ' + cal.month + '月 ' + cal.day + '日　旬空 ' + calcXunKong(cal.day);
+    }
+    $('#openMonth').onclick = () => {
+      showDay(new Date());
+      dialog.showModal();
+      grid.querySelector('[aria-pressed=true]').focus();
+    };
+    $('#closeMonth').onclick = () => dialog.close();
+    $('#monthToday').onclick = () => showDay(new Date());
+    $$('[data-step]', dialog).forEach(button => {
+      button.onclick = () => {
+        const month = selected.getMonth() + Number(button.dataset.step);
+        const year = selected.getFullYear();
+        const last = new Date(year, month + 1, 0).getDate();
+        showDay(new Date(year, month, Math.min(last, selected.getDate()), 12));
+      };
     });
   }
 
@@ -258,10 +307,11 @@
     if (wt && wd && !wt.dataset.v090Bound) {
       wt.dataset.v090Bound = '1';
       wt.addEventListener('click', function () {
-        var next = wd.hidden;
-        wd.hidden = !next;
-        wt.setAttribute('aria-expanded', String(next));
+        wd.showModal();
+        wt.setAttribute('aria-expanded', 'true');
       });
+      $('#closeWheel').onclick = () => wd.close();
+      wd.onclose = () => wt.setAttribute('aria-expanded', 'false');
     }
 
     var quickQ = $('#v090StudyAudioQuickQ');
@@ -274,25 +324,13 @@
     if (bookQ && !bookQ.dataset.v090ScrollBound) {
       bookQ.dataset.v090ScrollBound = '1';
       bookQ.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter' && bookQ.value.trim()) {
+        if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode!==229 && bookQ.value.trim()) {
           $('#v090FullShelfSec') && $('#v090FullShelfSec').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       });
     }
 
     document.addEventListener('click', function (e) {
-      var cta = e.target.closest('#homeCastCta');
-      if (cta) {
-        var stage = $('#v090HomeCoinStage');
-        var reduced = document.documentElement.classList.contains('still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (stage && !reduced && !cta.dataset.v090Passing) {
-          e.preventDefault(); e.stopPropagation();
-          stage.classList.add('is-tossing-jump');
-          cta.dataset.v090Passing = '1';
-          setTimeout(function () { stage.classList.remove('is-tossing-jump'); cta.click(); delete cta.dataset.v090Passing; }, 240);
-          return;
-        }
-      }
       var settingsJump = e.target.closest('[data-setting-jump]');
       if (settingsJump) {
         var heading = document.getElementById(settingsJump.dataset.settingJump);
@@ -409,6 +447,7 @@
     paintAudio();
     renderStudyOverview('');
     bindAudioTrackers();
+    bindCalendar();
     bindGlobalActions();
     bindPlateAndLesson();
     syncNavCurrent();

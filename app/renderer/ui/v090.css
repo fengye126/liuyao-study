@@ -9,7 +9,7 @@
 }
 
 /* 1. 雾白清诗（默认首选 · 方案二） */
-html[data-theme="mist"] {
+html[data-theme="mist"], html[data-theme="maple"] {
   --bg: #EEF1F0;
   --bg-elev: rgba(246, 248, 247, 0.72);
   --surface: rgba(252, 253, 252, 0.78);

@@ -1,13 +1,14 @@
 {
   "name": "liuyao-shufang",
-  "version": "1.0.0",
+  "version": "1.0.8-dev",
   "private": true,
   "description": "六爻书房 · 本地六爻学习与排盘工作台",
   "author": "易寒",
   "main": "main.js",
   "scripts": {
-    "start": "electron .",
-    "dist": "electron-builder --win nsis"
+    "start": "node ../tools/dev-start.cjs",
+    "dist": "python -X utf8 ../tools/build/candidate.py public --installer",
+    "dist:personal": "python -X utf8 ../tools/build/candidate.py personal --installer"
   },
   "devDependencies": {
     "electron": "38.8.6",

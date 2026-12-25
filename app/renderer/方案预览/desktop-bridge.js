@@ -51,10 +51,10 @@
       '<p id="deskDataCounts" style="font-size:12px;color:var(--ink-3,#8a8a8a);margin:0 0 10px"></p>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="deskImport" class="btn btn-primary btn-sm" type="button">导入资料</button>' +
       '<button id="deskReload" class="btn btn-sm" type="button">重新载入</button>' +
-      '<button id="deskBackup" class="btn btn-sm" type="button">备份数据</button>' +
-      '<button id="deskRestore" class="btn btn-sm" type="button">恢复数据</button>' +
+      '<button id="deskBackup" class="btn btn-sm" type="button">创建备份</button>' +
+      '<button id="deskRestore" class="btn btn-sm" type="button">从文件恢复</button>' +
       '<button id="deskRevealData" class="btn btn-sm" type="button">打开数据目录</button></div>' +
-      '<p style="font-size:12px;color:var(--ink-3,#8a8a8a);margin:10px 0 0">选择项目里的 09_原型\\data 文件夹：书文本进本机，录音与图片继续读原路径。备份写到数据目录的 backups\\；恢复会先用当前 data.json 做一次备份，再覆盖。</p>');
+      '<p style="font-size:12px;color:var(--ink-3,#8a8a8a);margin:10px 0 0">导入时选择包含书籍文本的资料包。创建备份会保存本机快照和未加密的文件副本，不含书籍原件、音视频及背景图片文件。恢复前会自动保存快照，跨设备请使用加密导出。</p>');
     data.id = 'deskDataCard';
     host.appendChild(data);
 
@@ -78,11 +78,17 @@
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="deskMediaChoose" class="btn btn-primary btn-sm" type="button">选择媒体文件夹</button>' +
       '<button id="deskMediaScan" class="btn btn-sm" type="button">重新扫描</button>' +
       '<button id="deskMediaReveal" class="btn btn-sm" type="button">打开文件夹</button></div>' +
-      '<p style="font-size:12px;color:var(--ink-3,#8a8a8a);margin:10px 0 0">媒体文件不随安装包分发。换机后把 221录音课 / 含删除课程 等文件夹放到新位置，在这里选一次根目录即可；缺失文件会在课时里标出。</p>');
+      '<p style="font-size:12px;color:var(--ink-3,#8a8a8a);margin:10px 0 0">选择包含录音和讲解图的文件夹。文件移动后请重新选择，再点击重新扫描。</p>');
     mediaCard.id = 'deskMediaCard';
     host.appendChild(mediaCard);
 
 
+    function paintCount() {
+      const el = document.getElementById('deskDataCounts');
+      if (el && window.CApp && window.CStorage) el.textContent = '当前共 ' + CStorage.describe(CApp.cases());
+    }
+    document.addEventListener('liuyao:counts', paintCount);
+    paintCount();
     function refreshData() {
       if (typeof desktop.dataStatus !== 'function') return;
       desktop.dataStatus().then(function (s) {
@@ -90,9 +96,8 @@
         if (!el) return;
         el.textContent = s.imported
           ? '已导入书文本（' + Math.round((s.booksBytes || 0) / 1024 / 1024 * 10) / 10 + ' MB）'
-          : '尚未导入资料：书架会显示空态';
-        var cnt = document.getElementById('deskDataCounts');
-        if (cnt) cnt.textContent = '卦例 ' + (s.caseCount || 0) + ' 条 · 笔记 ' + (s.noteCount || 0) + ' 条 · data.json ' + (s.dataBytes ? Math.round(s.dataBytes / 1024) + ' KB' : '—');
+          : (window.LIUYAO_LIBRARY?.catalogOnly ? '当前仅含目录，请导入自备书文与课程资料' : '尚未导入外部书籍，可阅读内置书文');
+        paintCount();
       }).catch(function () {});
     }
     function refreshLan() {
@@ -101,6 +106,11 @@
         var st = document.getElementById('deskLanState');
         var img = document.getElementById('deskLanQr');
         var url = document.getElementById('deskLanUrl');
+        if (info.disabled) {
+          if (st) st.textContent = '开发版已关闭局域网共享';
+          if (img) img.parentElement.hidden = true;
+          return;
+        }
         if (st) st.textContent = '已开启：手机扫码打开';
         if (url) url.textContent = info.url || '';
         if (img && info.qr) img.src = info.qr;
@@ -122,28 +132,9 @@
         if (r && r.ok) { setStatus('资料已导入 · 正在重新载入'); setTimeout(function () { location.reload(); }, 400); }
       });
     });
-    function collectLiveDataJson() {
-      var snap = (window.CStorage && typeof window.CStorage.snapshot === 'function') ? window.CStorage.snapshot() : null;
-      var cases = [];
-      try {
-        var rawCases = (snap && snap.data && snap.data['liuyao.cases.v1']) || (window.CCaseJSON ? window.CCaseJSON() : localStorage.getItem('liuyao.cases.v1'));
-        cases = rawCases ? JSON.parse(rawCases) : [];
-        if (!Array.isArray(cases)) cases = [];
-      } catch (e) { cases = []; }
-      var notes = [];
-      try {
-        var rawLearn = (snap && snap.data && snap.data['liuyao-c-learning-v1']) || localStorage.getItem('liuyao-c-learning-v1');
-        var learn = rawLearn ? JSON.parse(rawLearn) : null;
-        if (learn && Array.isArray(learn.notes)) notes = notes.concat(learn.notes);
-        if (learn && Array.isArray(learn.highlights)) {
-          learn.highlights.forEach(function (h) { if (h && h.note) notes.push(h); });
-        }
-      } catch (e) {}
-      try {
-        var rawProto = (snap && snap.data && snap.data['liuyaoshu.proto.v1']) || localStorage.getItem('liuyaoshu.proto.v1');
-        var proto = rawProto ? JSON.parse(rawProto) : null;
-        if (proto && Array.isArray(proto.notes)) notes = notes.concat(proto.notes);
-      } catch (e) {}
+    function collectLiveDataJson(snap) {
+      const cases = JSON.parse(CStorage.validate(snap).data['liuyao.cases.v1']);
+      const notes = CStorage.notesOf(snap.data);
       return {
         schemaVersion: 2,
         cases: cases,
@@ -160,48 +151,30 @@
       };
     }
 
-    var backupBtn = document.getElementById('deskBackup');
-    if (backupBtn) backupBtn.addEventListener('click', function () {
-      if (typeof desktop.backupData !== 'function') { dataState('当前版本不支持备份'); return; }
-      dataState('正在同步并备份…');
-      var payload = collectLiveDataJson();
-      var saveP = typeof desktop.save === 'function' ? desktop.save('data.json', payload) : Promise.resolve(true);
-      Promise.resolve(saveP).then(function () {
-        return desktop.backupData();
-      }).then(function (r) {
-        if (r && r.ok) {
-          var kb = Math.max(1, Math.round((r.bytes || JSON.stringify(payload).length) / 1024));
-          dataState('已备份 ' + payload.cases.length + ' 条卦例 · ' + payload.notes.length + ' 条笔记到 ' + r.dir + '（' + kb + ' KB）');
-        } else {
-          dataState('备份失败：' + ((r && r.error) || '未知'));
-        }
-      }).catch(function () { dataState('备份失败'); });
+    window.CWriteDesktopBackup = async function (snapshot) {
+      const payload = collectLiveDataJson(snapshot);
+      const result = await desktop.backupData(payload);
+      if (!result || !result.ok) throw new Error('本机快照已保存，文件副本写入失败');
+      dataState('上次文件备份含 ' + payload.cases.length + ' 条卦例、' + payload.notes.length + ' 条笔记');
+      paintCount();
+    };
+    const backupBtn = document.getElementById('deskBackup');
+    backupBtn.addEventListener('click', async function () {
+      backupBtn.disabled = true;
+      try { await CStorage.create(); }
+      catch (e) { dataState(e.message); }
+      finally { backupBtn.disabled = false; }
     });
-    var restoreBtn = document.getElementById('deskRestore');
-    if (restoreBtn) restoreBtn.addEventListener('click', function () {
-      if (typeof desktop.restorePick !== 'function') { dataState('当前版本不支持恢复'); return; }
-      desktop.restorePick().then(function (r) {
-        if (!r || !r.ok) { if (r && r.error) dataState('恢复失败：' + r.error); return; }
-        var go = function (s) {
-          var msg = '将用备份覆盖当前数据：当前 ' + (s.caseCount || 0) + ' 条卦例 / ' + (s.noteCount || 0) + ' 条笔记；备份里有 ' + (r.cases || 0) + ' 条卦例 / ' + (r.notes || 0) + ' 条笔记。继续？';
-          if (!window.confirm(msg)) return;
-          dataState('正在恢复…');
-          desktop.restoreApply(r.path).then(function (x) {
-            if (x && x.ok) {
-              if (typeof desktop.load === 'function' && window.CStorage && typeof window.CStorage.restore === 'function') {
-                desktop.load('data.json').then(function (d) {
-                  if (d && d.snapshot) return window.CStorage.restore(d.snapshot, { confirm: false, reload: true });
-                  dataState('已恢复，正在重新载入…'); setTimeout(function () { location.reload(); }, 400);
-                }).catch(function () { setTimeout(function () { location.reload(); }, 400); });
-              } else {
-                dataState('已恢复，正在重新载入…'); setTimeout(function () { location.reload(); }, 400);
-              }
-            }
-            else dataState('恢复失败：' + ((x && x.error) || '未知'));
-          });
-        };
-        if (typeof desktop.dataStatus === 'function') desktop.dataStatus().then(go).catch(function () { go({}); }); else go({});
-      });
+    const restoreBtn = document.getElementById('deskRestore');
+    restoreBtn.addEventListener('click', async function () {
+      restoreBtn.disabled = true;
+      try {
+        const picked = await desktop.restorePick();
+        if (picked.canceled) return;
+        if (!picked.ok) throw new Error(picked.error || '无法读取备份');
+        await CStorage.restore(picked.snapshot);
+      } catch (e) { dataState(e.message); }
+      finally { restoreBtn.disabled = false; }
     });
     var revealDataBtn = document.getElementById('deskRevealData');
     if (revealDataBtn) revealDataBtn.addEventListener('click', function () { if (typeof desktop.revealData === 'function') desktop.revealData(); });
@@ -245,7 +218,7 @@
       var reveal = document.getElementById('deskMediaReveal');
       if (choose) choose.addEventListener('click', function () {
         if (typeof desktop.chooseMediaRoot !== 'function') return;
-        desktop.chooseMediaRoot().then(function () { refreshMedia(); }).catch(function () {});
+        desktop.chooseMediaRoot().then(function (result) { if (result && result.root) location.reload(); else refreshMedia(); }).catch(function () {});
       });
       if (scan) scan.addEventListener('click', function () {
         if (typeof desktop.rescanMedia !== 'function') return;
@@ -264,34 +237,45 @@
         if (document.hidden) return;
         try { if (window.CCaseSummaries) desktop.lanPushCases(window.CCaseSummaries()); } catch (e) {}
       };
+      document.addEventListener('liuyao:counts', push);
       setTimeout(push, 5000);
       setInterval(push, 30000);
     })();
     function refreshMobile() {
       if (typeof desktop.mobileList !== 'function') return;
-      desktop.mobileList().then(function (items) {
+      desktop.mobileList().then(async function (items) {
         var el = document.getElementById('deskMobileState');
         if (!el) return;
         el.textContent = items && items.length ? '手机提交 ' + items.length + ' 条待合并' : '手机提交：暂无';
-      }).catch(function () {});
+      }).catch(function () {
+        const el=document.getElementById('deskMobileState');
+        if(el)el.textContent='无法读取手机收件箱，请检查数据目录中的 mobile-inbox.json';
+      });
     }
     function bindMobile() {
       var b = document.getElementById('deskMobileMerge');
       if (!b) return;
-      b.addEventListener('click', function () {
-        if (typeof desktop.mobileList !== 'function') return;
-        desktop.mobileList().then(function (items) {
-          if (!items || !items.length) return;
-          var n = typeof window.CMobileMerge === 'function' ? window.CMobileMerge(items) : 0;
-          var ackIds = Array.isArray(window.__lastMobileMergedIds) ? window.__lastMobileMergedIds : [];
-          Promise.all(ackIds.map(function (id) { return desktop.mobileAck(id).catch(function () {}); })).then(function () {
-            refreshMobile();
-            var el = document.getElementById('deskMobileState');
-            if (el) el.textContent = n > 0 ? ('已合并 ' + n + ' 条手机提交并写入反馈记录') : '未能匹配到对应卦例，暂保留在收件箱';
-          });
-        }).catch(function () {});
+      b.addEventListener('click', async function () {
+        if (b.disabled || !desktop.mobileList || !window.CMobileMerge) return;
+        const status = document.getElementById('deskMobileState');
+        b.disabled = true;
+        try {
+          const items = await desktop.mobileList();
+          if (!items.length) { refreshMobile(); return; }
+          const n = await window.CMobileMerge(items);
+          const ids = window.__lastMobileMergedIds || [];
+          for (const id of ids) await desktop.mobileAck(id);
+          const left = (await desktop.mobileList()).length;
+          if (status) status.textContent = '已合并 ' + n + ' 条手机提交' +
+            (left ? '，还剩 ' + left + ' 条。请核对目标卦例、当前占问和存储状态。' : '');
+        } catch (error) {
+          if (status) status.textContent = '尚未完成合并，请检查收件箱后重试';
+        } finally { b.disabled = false; }
       });
       refreshMobile();
+      setInterval(function(){
+        if (!document.hidden && !b.disabled && b.getClientRects().length) refreshMobile();
+      },10000);
     }
     bindMobile();
     /* 学习资产状态：缺失媒体徽标 + PDF 只读徽标 */
@@ -385,6 +369,11 @@
         wrap.querySelector('.vmw-go').addEventListener('click', function () {
           var nav = document.querySelector('[data-nav="settings"]');
           if (nav) nav.click();
+          requestAnimationFrame(() => {
+            const locate = document.getElementById('deskMediaChoose');
+            locate?.focus({preventScroll:true});
+            locate?.scrollIntoView({block:'center'});
+          });
         });
         wrap.querySelector('.vmw-x').addEventListener('click', function () { wrap.remove(); });
         var studyHead = document.querySelector('#view-study .view-head');
@@ -433,39 +422,29 @@
     }
   }
 
-  /* 界面里的版本号占位（v0.1.0）统一改成真实版本：文本节点级替换，
-     覆盖「App v0.1.0」「本机存储 · 版本 v0.1.0」「已是最新版本 v0.1.0」等写法。 */
-  var APP_VER = '';
-  function rewriteVersions() {
-    if (!APP_VER) return;
-    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    var hits = [];
-    while (walker.nextNode()) {
-      var n = walker.currentNode;
-      if (!n.nodeValue || n.nodeValue.indexOf('0.1.0') < 0) continue;
-      var p = n.parentElement;
-      if (!p || p.closest('script,style,textarea')) continue;
-      if ((p.textContent || '').length > 160) continue;
-      hits.push(n);
-    }
-    hits.forEach(function (n) {
-      n.nodeValue = n.nodeValue.replace(/v?0\.1\.0/g, function (m) {
-        return m.charAt(0) === 'v' ? 'v' + APP_VER : APP_VER;
-      });
-    });
-  }
-  var verTimer = 0;
-  function scheduleVersionFix() { clearTimeout(verTimer); verTimer = setTimeout(rewriteVersions, 120); }
-
   desktop.info().then(function (info) {
-    APP_VER = info && info.version ? info.version : '';
-    if (APP_VER) {
-      setStatus('当前版本 v' + APP_VER + ' · 点击「检查更新」查看是否有新版');
-      rewriteVersions();
-      setTimeout(rewriteVersions, 1200);
+    var version = info && info.version;
+    if (version) {
+      document.querySelectorAll('[data-app-version]').forEach(function (el) {
+        el.textContent = 'v' + version;
+      });
+      document.documentElement.setAttribute('data-desktop-version', version);
+      setStatus('当前版本 v' + version + ' · 点击「检查更新」查看是否有新版');
+    } else {
+      setStatus('无法读取桌面应用版本');
     }
-    document.documentElement.setAttribute('data-desktop-version', APP_VER);
-    setTimeout(mountCards, 900);
+    mountCards();
+    setTimeout(function () {
+      if (!info || !info.channel) return;
+      var label = info.channel + '开发版 v' + version + ' · 独立测试资料';
+      var head = document.querySelector('#view-settings .view-head-side');
+      if (head) head.textContent = label;
+      setStatus(label);
+      ['checkUpdate', 'deskCheckUpdate'].forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b) { b.disabled = true; b.textContent = '开发版不检查更新'; }
+      });
+    }, 900);
     setTimeout(markMissingBooks, 1600);
-  }).catch(function () {});
+  }).catch(function () { setStatus('无法读取桌面应用版本'); });
 })();

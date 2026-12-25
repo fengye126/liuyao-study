@@ -127,7 +127,7 @@ html.ui-v090 .v95-shelf-filter button,
 html.ui-v090 .cast-mode-tabs button,
 html.ui-v090 .case-filters button,
 html.ui-v090 .bc-to-plate,
-html.ui-v090 .v95-mini-audio,
+html.ui-v090 .v95-mini-audio:not([hidden]),
 html.ui-v090 .v100-pill,
 html.ui-v090 .btn-ink-solid,
 html.ui-v090 #plate #starRows .star-c {
@@ -213,7 +213,7 @@ html.ui-v090 .c-dlg[open] {
   animation: v100ModalIn 0.22s var(--v100-spring) both;
 }
 /* 减弱动效时全部静默停止 */
-html.still *, html:not(.anim) *, html.reduce-motion * {
+html.still *, html.reduce-motion * {
   animation-duration: 0.001ms !important;
   transition-duration: 0.001ms !important;
 }

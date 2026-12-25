@@ -10,14 +10,32 @@ const pdfView = require('./pdf-view');
 const booksStore = require('./books-store');
 const { resolveLocalBookHref } = require('./library-paths');
 
+// 先分开 Chromium 存储，再申请单实例锁。水墨对照包打包后仍使用开发配置。
+const edition = require('./package.json').candidateEdition;
+const candidate = ['public','personal'].includes(edition);
+const isDev = !app.isPackaged || candidate || require('./package.json').name === 'liuyao-shufang-cinema-dev';
+const devLabel = candidate ? (edition==='public' ? '公开候选' : '水墨全景试用108') : '主线';
+const testId = isDev && process.env.LIUYAO_TEST_ID;
+const testMode = !!testId && /^[a-f0-9]{16}$/.test(testId);
+const devRoot = testMode
+  ? path.join(app.getPath('temp'), 'liuyao-test-' + testId)
+  : isDev ? path.join(app.getPath('appData'), '六爻书房开发', devLabel) : null;
+const devOffline = isDev && process.env.LIUYAO_DEV_LAN !== '1';
+if (devRoot) {
+  const profile = path.join(devRoot, '浏览器');
+  fs.mkdirSync(profile, { recursive: true });
+  app.setPath('userData', profile);
+  app.setPath('sessionData', profile);
+  app.setAppUserModelId(candidate ? 'com.liuyao.shufang.qa.'+edition : 'com.liuyao.shufang.dev.main');
+}
+
 /* 防止重复双击开出多个实例占用双倍内存 */
 const gotSingleLock = app.requestSingleInstanceLock();
 if (!gotSingleLock) {
   app.quit();
 }
 
-const isDev = !app.isPackaged;
-const DATA_DIR = path.join(app.getPath('appData'), '六爻书房');
+const DATA_DIR = devRoot ? path.join(devRoot, '资料') : path.join(app.getPath('appData'), '六爻书房');
 const USER_DATA = path.join(DATA_DIR, 'data');
 const RENDERER = path.join(__dirname, 'renderer');
 const DIRS = ['assets', 'assets/backgrounds', 'backups', 'logs'];
@@ -96,6 +114,7 @@ function fetchLatestRelease() {
 
 async function checkForUpdates({ silent }) {
   const current = app.getVersion();
+  if (isDev) return { ok: false, error: '开发版不检查正式版更新', current };
   let release;
   try { release = await fetchLatestRelease(); }
   catch (e) {
@@ -145,8 +164,8 @@ function importedStatus() {
     files: DATA_FILES.filter((f) => fs.existsSync(path.join(USER_DATA, f))),
     dataDir: DATA_DIR,
     dataBytes,
-    caseCount,
-    noteCount
+    backupCaseCount: caseCount,
+    backupNoteCount: noteCount
   };
 }
 
@@ -191,7 +210,7 @@ async function importData(win) {
   if (res.canceled || !res.filePaths[0]) return { ok: false, canceled: true };
   const found = findDataFiles(res.filePaths[0]);
   if (!found['books.js']) {
-    dialog.showMessageBox(win, { type: 'warning', title: '导入资料', message: '这个目录里没找到 books.js', detail: '请选择项目里的 09_原型\\data 文件夹（或它的上一级）。' });
+    dialog.showMessageBox(win, { type: 'warning', title: '导入资料', message: '这个目录里没找到 books.js', detail: '请选择包含 books.js 的书籍资料文件夹。' });
     return { ok: false, reason: 'no-books' };
   }
   const bad = [];
@@ -224,6 +243,7 @@ async function importData(win) {
 async function startLan() {
   if (lanServer) return;
   const r = await lan.start({
+    loopbackOnly: testMode,
     renderer: RENDERER, userData: USER_DATA, dataDir: DATA_DIR, version: app.getVersion(),
     logFile: path.join(DATA_DIR, 'logs', 'lan-audit.log')
   });
@@ -234,8 +254,9 @@ async function startLan() {
 }
 
 async function lanInfo() {
+  if (devOffline) return { disabled: true };
   await startLan();
-  const ips = lan.lanIPs();
+  const ips = testMode ? ['127.0.0.1'] : lan.lanIPs();
   const token = (lanHandle && lanHandle.token) || '';
   const base = 'http://' + (ips[0] || '127.0.0.1') + ':' + lanPort + '/';
   const url = token ? base + '?k=' + token : base;
@@ -282,6 +303,10 @@ function createWindow() {
     }
   });
   mainWindow = win;
+  if (isDev) {
+    win.on('page-title-updated', event => event.preventDefault());
+    win.setTitle('六爻书房 · ' + devLabel + '开发版 v' + app.getVersion());
+  }
   Menu.setApplicationMenu(null);
   win.center();
   let shown = false;
@@ -303,7 +328,8 @@ function createWindow() {
   return win;
 }
 
-ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataDir: DATA_DIR, isDev, imported: importedStatus() }));
+ipcMain.on('app:testMode', event => { event.returnValue = testMode; });
+ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataDir: DATA_DIR, isDev, edition, channel: isDev ? devLabel : '', imported: importedStatus() }));
 ipcMain.handle('window:theme', (event, theme) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (!win || typeof win.setTitleBarOverlay !== 'function') return false;
@@ -324,7 +350,13 @@ ipcMain.handle('window:theme', (event, theme) => {
 ipcMain.handle('app:checkUpdate', () => checkForUpdates({ silent: false }));
 ipcMain.handle('data:import', (e) => importData(BrowserWindow.fromWebContents(e.sender)));
 ipcMain.handle('data:status', () => importedStatus());
-ipcMain.handle('data:backup', () => backupData());
+ipcMain.handle('data:backup', (_event, payload) => {
+  const raw = payload?.snapshot?.data?.['liuyao.cases.v1'];
+  if (!Array.isArray(payload?.cases) || JSON.stringify(payload.cases) !== raw)
+    return { ok: false, error: '备份内容与卦例不一致' };
+  writeJsonAtomic('data.json', payload);
+  return backupData();
+});
 ipcMain.handle('data:reveal', async () => {
   const r = await shell.openPath(DATA_DIR);
   return { ok: !r, error: r || '' };
@@ -334,17 +366,10 @@ ipcMain.handle('data:restorePick', async () => {
   if (res.canceled || !res.filePaths[0]) return { ok: false, canceled: true };
   try {
     const d = JSON.parse(fs.readFileSync(res.filePaths[0], 'utf8'));
-    return { ok: true, path: res.filePaths[0], cases: (d.cases || []).length, notes: (d.notes || []).length };
-  } catch (e) { return { ok: false, error: '不是有效的 data.json' }; }
-});
-ipcMain.handle('data:restoreApply', async (_e, file) => {
-  try {
-    if (!file || path.basename(file) !== 'data.json') return { ok: false, error: '文件名不是 data.json' };
-    if (!fs.existsSync(file)) return { ok: false, error: '文件不存在' };
-    backupData();
-    fs.copyFileSync(file, path.join(DATA_DIR, 'data.json'));
-    return { ok: true };
-  } catch (e) { return { ok: false, error: String(e.message || e) }; }
+    const snapshot = d.snapshot || d;
+    if (snapshot.format !== 'liuyao-study-backup') return { ok: false, error: '缺少完整快照，未改动现有数据' };
+    return { ok: true, snapshot };
+  } catch (e) { return { ok: false, error: '无法读取备份文件' }; }
 });
 ipcMain.handle('lan:info', () => lanInfo());
 ipcMain.handle('lan:regenPair', () => lanRegenPair());
@@ -352,6 +377,13 @@ ipcMain.handle('lan:pushCases', (_e, list) => { try { lanHandle && lanHandle.set
 ipcMain.handle('mobile:list', () => mobileInbox.list(DATA_DIR));
 ipcMain.handle('mobile:ack', (_e, id) => mobileInbox.ack(DATA_DIR, String(id)));
 ipcMain.handle('lan:audit', () => lanAudit());
+ipcMain.on('media:localVideo', e => {
+  const name = '“羊刃逢冲”.mp4';
+  const root = mediaLib.loadConfig(DATA_DIR, RENDERER).root;
+  const file = [path.join(root, '视频', name), path.resolve(__dirname, '../../../05_书房/视频', name)]
+    .find(f => fs.existsSync(f));
+  e.returnValue = file ? require('url').pathToFileURL(file).href : '';
+});
 ipcMain.on('media:rootSync', (e) => {
   try { e.returnValue = mediaLib.loadConfig(DATA_DIR, RENDERER).root; } catch (err) { e.returnValue = ''; }
 });
@@ -470,8 +502,8 @@ app.whenReady().then(() => {
       mainWindow.focus();
     }
   });
-  setTimeout(() => { startLan().catch(() => {}); }, 3500);
-  setTimeout(() => checkForUpdates({ silent: true }), 12000);
+  if (!devOffline) setTimeout(() => { startLan().catch(() => {}); }, 3500);
+  if (!isDev) setTimeout(() => checkForUpdates({ silent: true }), 12000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 

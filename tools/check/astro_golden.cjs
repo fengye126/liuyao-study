@@ -12,12 +12,12 @@ const vm = require('vm');
 
 const repo = path.resolve(__dirname, '..', '..');
 const vendorPath = path.join(repo, 'app', 'renderer', 'vendor', 'liuyao.js');
-const srcPath = path.join(repo, 'src', 'index.html');
+const srcPath = path.join(repo, 'app','renderer','core','app-core.js');
 const fails = [];
 
 if (!fs.existsSync(vendorPath)) {
-  console.log('SKIP 历法金样例：仓库缺少 app/renderer/vendor/liuyao.js');
-  process.exit(0);
+  console.log('FAIL 历法金样例：仓库缺少 app/renderer/vendor/liuyao.js');
+  process.exit(1);
 }
 vm.runInThisContext(fs.readFileSync(vendorPath, 'utf8'), { filename: 'liuyao.js' });
 const LY = globalThis.LiuYao;
@@ -50,6 +50,10 @@ const d2259 = LY.Solar.fromYmdHms(2026, 11, 23, 22, 59, 0).getLunar().getDayInGa
 const d2300 = LY.Solar.fromYmdHms(2026, 11, 23, 23, 0, 0).getLunar().getDayInGanZhiExact();
 if (d2259 !== '辛丑' || d2300 !== '壬寅') fails.push(`子时换日不符：22:59 ${d2259} / 23:00 ${d2300}`);
 
+// 香港天文台 2026 年 2 月月历，2 月 17 日正月初一，壬戌日。
+const spring = LY.Solar.fromYmdHms(2026,2,17,12,0,0).getLunar();
+if (spring.getMonth() !== 1 || spring.getDay() !== 1 || spring.getDayInGanZhi() !== '壬戌')
+  fails.push('正月初一日期或日干支不符');
 // 源页契约
 const src = fs.readFileSync(srcPath, 'utf8');
 const contract = {

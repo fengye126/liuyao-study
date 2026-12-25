@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { MAX_TEXT } = require('./mobile-inbox');
 const http = require('http');
 const os = require('os');
 const path = require('path');
@@ -15,7 +16,7 @@ const MIME = {
 const MEDIA_EXT = new Set(['.mp3', '.m4a', '.wav', '.ogg', '.flac', '.aac', '.mp4', '.webm', '.mov', '.m4v',
   '.jpg', '.jpeg', '.png', '.gif', '.webp', '.pdf', '.bmp']);
 
-const DATA_ALLOW = new Set(['books.js', 'media.js', 'media-index.js', 'library.js', 'almanac.js', 'lessons-manifest.js']);
+const DATA_ALLOW = new Set(['books-struct-index.js', 'books.js', 'media.js', 'media-index.js', 'library.js', 'almanac.js', 'lessons-manifest.js']);
 const PAIR_TTL = 5 * 60 * 1000;
 const AUTH_FAIL_LIMIT = 5;
 const AUTH_BLOCK_MS = 10 * 60 * 1000;
@@ -53,6 +54,7 @@ function mediaRootsOf(dataDir, userData) {
     if (cfg && cfg.root) roots.add(path.resolve(cfg.root));
   } catch (e) {}
   roots.add(path.resolve(path.join(dataDir, 'media')));
+  roots.add(path.resolve(require('./media-library').loadConfig(dataDir).root));
   const files = [
     path.join(dataDir, 'media.js'), path.join(userData, 'media.js'),
     path.join(dataDir, 'lessons-manifest.js'), path.join(userData, 'lessons-manifest.js')
@@ -90,6 +92,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){
 /* 手机轻写入：提交反馈/复盘到桌面收件箱 */
 function mobileWriteUI(){
   var btn=document.createElement('button');
+  btn.id='mobileSubmit';
   btn.textContent='手机提交';
   btn.style.cssText='position:fixed;right:14px;bottom:76px;z-index:220;padding:10px 14px;border-radius:999px;border:1px solid #c9a06a;background:#fdf6e8;color:#7a5a2e;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.18)';
   document.body.appendChild(btn);
@@ -101,26 +104,49 @@ function mobileWriteUI(){
     wrap.innerHTML='<div style="width:min(92vw,420px);background:#f7f4ec;border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.3)">'+
       '<h3 style="margin:0 0 10px;font-size:16px">手机提交</h3>'+
       '<label style="font-size:12px;color:#6b6457">卦例</label><select id="mwCase" style="width:100%;margin:4px 0 10px;padding:8px"></select>'+
-      '<label style="font-size:12px;color:#6b6457">类型</label><select id="mwKind" style="width:100%;margin:4px 0 10px;padding:8px"><option value="feedback">补反馈</option><option value="review">写复盘</option></select>'+
+      '<label style="font-size:12px;color:#6b6457">类型</label><select id="mwKind" style="width:100%;margin:4px 0 10px;padding:8px"><option value="feedback">补反馈</option><option value="review">写复盘</option><option value="newPending">提交待起卦问题</option></select>'+
       '<label style="font-size:12px;color:#6b6457">内容</label><textarea id="mwText" rows="4" style="width:100%;margin:4px 0 10px;padding:8px"></textarea>'+
       '<div style="display:flex;gap:8px;justify-content:flex-end"><button id="mwCancel" style="padding:8px 12px">取消</button><button id="mwSend" style="padding:8px 12px;background:#2f5d50;color:#fff;border:0;border-radius:8px">提交</button></div>'+
-      '<p id="mwState" style="font-size:12px;color:#8a8070;margin:8px 0 0"></p></div>';
+      '<p id="mwState" role="status" style="font-size:12px;color:#8a8070;margin:8px 0 0"></p></div>';
     document.body.appendChild(wrap);
     var sel=wrap.querySelector('#mwCase');
     sel.innerHTML='<option value="">加载中…</option>';
     fetch('/api/cases',{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){
-      sel.innerHTML=(j.cases||[]).map(function(c){return '<option value="'+c.id+'">'+String(c.q||'').slice(0,24)+' · '+(c.date||'')+'</option>'}).join('')||'<option value="">没有卦例</option>';
+      sel.replaceChildren();
+      (j.cases||[]).forEach(function(c){sel.add(new Option(String(c.q||'').slice(0,24)+' · '+(c.date||''),c.id))});
+      if(!sel.length)sel.add(new Option('没有卦例',''));
     }).catch(function(){sel.innerHTML='<option value="">加载失败</option>'});
+    wrap.querySelector('#mwKind').addEventListener('change',function(){sel.disabled=this.value==='newPending'});
     wrap.querySelector('#mwCancel').addEventListener('click',function(){wrap.remove()});
-    wrap.querySelector('#mwSend').addEventListener('click',function(){
-      var caseId=sel.value, kind=wrap.querySelector('#mwKind').value, text=wrap.querySelector('#mwText').value;
-      var st=wrap.querySelector('#mwState');
-      if((kind!=='newPending'&&!caseId)||!text.trim()){st.textContent=kind==='newPending'?'请填写占问内容':'请选择卦例并填写内容';return}
-      st.textContent='提交中…';
-      fetch('/api/inbox',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-lan-write':'1'},body:JSON.stringify({kind:kind,caseId:caseId,text:text})})
-        .then(function(r){return r.json().then(function(j){return {s:r.status,j:j}})})
-        .then(function(x){ if(x.s===200&&x.j.ok){st.textContent='已提交到桌面收件箱，打开电脑端合并后生效';wrap.querySelector('#mwText').value='';} else st.textContent='提交失败（'+x.s+'）'; })
-        .catch(function(){st.textContent='网络错误';});
+    var send=wrap.querySelector('#mwSend'),input=wrap.querySelector('#mwText');
+    var type=wrap.querySelector('#mwKind'),cancel=wrap.querySelector('#mwCancel');
+    send.addEventListener('click',async function(){
+      if(send.disabled)return;
+      var caseId=sel.value,kind=type.value,text=input.value,st=wrap.querySelector('#mwState');
+      if((kind!=='newPending'&&!caseId)||!text.trim()){
+        st.textContent=kind==='newPending'?'请填写占问内容':'请选择卦例并填写内容';
+        (kind!=='newPending'&&!caseId?sel:input).focus();return;
+      }
+      var body=JSON.stringify({kind:kind,caseId:kind==='newPending'?'':caseId,text:text});
+      if(text.length>${MAX_TEXT}||new Blob([body]).size>20000){st.textContent='内容过长，请分段提交';return}
+      send.disabled=type.disabled=sel.disabled=cancel.disabled=true;
+      input.readOnly=true;st.textContent='提交中…';
+      var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},15000);
+      try{
+        var res=await fetch('/api/inbox',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-lan-write':'1'},body:body,signal:controller.signal});
+        if(!res.ok){
+          var messages={403:'连接已失效，请复制内容后重新扫码',413:'内容过长，请分段提交',429:'提交过于频繁，请稍后再试',507:'电脑收件箱已满，请先在电脑上合并'};
+          st.textContent=messages[res.status]||'桌面未接收，请检查电脑收件箱后重试';return;
+        }
+        var result=await res.json();
+        if(!result.ok||!result.id)throw Error('no receipt');
+        st.textContent='已提交到桌面收件箱，打开电脑端合并后生效';input.value='';
+      }catch(error){
+        st.textContent='未收到确认，内容已保留。请先核对电脑收件箱，避免重复提交';
+      }finally{
+        clearTimeout(timer);send.disabled=type.disabled=cancel.disabled=false;
+        sel.disabled=type.value==='newPending';input.readOnly=false;
+      }
     });
   });
 }
@@ -229,8 +255,16 @@ function makeHandler(opts) {
   }
   function streamMedia(req, res, q) {
     const src = q.get('src') || '';
-    if (!src.startsWith('file:///')) { res.writeHead(400); return res.end('bad src'); }
-    const file = decodeURIComponent(src.replace(/^file:\/\/\//, ''));
+    const rel = q.get('rel');
+    let file;
+    if (rel) {
+      const base = require('./media-library').loadConfig(dataDir, renderer).root;
+      file = path.resolve(base, rel);
+      if (!file.startsWith(path.resolve(base) + path.sep)) { res.writeHead(403); return res.end(); }
+    } else {
+      if (!src.startsWith('file:///')) { res.writeHead(400); return res.end('bad src'); }
+      file = decodeURIComponent(src.replace(/^file:\/\/\//, ''));
+    }
     if (!mediaAllowed(file)) { res.writeHead(403); return res.end('forbidden'); }
     let stat;
     try { stat = fs.statSync(file); } catch (e) { res.writeHead(404); return res.end('missing'); }
@@ -267,9 +301,11 @@ function makeHandler(opts) {
           const kind = body && body.kind;
           if (!['feedback', 'review', 'newPending'].includes(kind)) { res.writeHead(400); return res.end('bad kind'); }
           if ((kind !== 'newPending' && !body.caseId) || typeof body.text !== 'string' || !body.text.trim()) { res.writeHead(400); return res.end('missing text'); }
+          if(body.text.length>MAX_TEXT){res.writeHead(413);return res.end('too long')}
           let rec;
-          try { rec = state.onInbox ? state.onInbox({ kind, caseId: body.caseId ? String(body.caseId) : '', text: body.text.slice(0, 8000), ip }) : null; }
-          catch (e) { res.writeHead(500); return res.end('inbox failed'); }
+          try { rec = state.onInbox?.({ kind, caseId: body.caseId ? String(body.caseId) : '', text: body.text, ip }); }
+          catch (e) { res.writeHead(e.code==='INBOX_FULL'?507:500); return res.end('inbox failed'); }
+          if(!rec?.id){res.writeHead(503);return res.end('inbox unavailable')}
           note(ip, pathName, 200, 'inbox:' + kind);
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
           return res.end(JSON.stringify({ ok: true, id: rec ? rec.id : null }));
@@ -339,16 +375,16 @@ function start(opts) {
   if (!Array.isArray(state.audit)) state.audit = [];
   const logFile = opts.logFile || null;
   const server = http.createServer(makeHandler(Object.assign({}, opts, { token, state, logFile })));
-  return new Promise((resolve) => {
+  return new Promise((resolve,reject) => {
     const tryPort = (i) => {
-      const ports = [51888, 51889, 51890, 0];
+      const ports = opts.loopbackOnly ? [0] : [51888, 51889, 51890, 0];
       const port = ports[i];
-      const onError = () => { server.removeListener('listening', onOk); tryPort(i + 1); };
+      const onError = err => { server.removeListener('listening', onOk); if (i+1 < ports.length) tryPort(i+1); else reject(err); };
       const onOk = () => {
         server.removeListener('error', onError);
         resolve({
           server, port: server.address().port, token,
-          pairCode: state.pairCode, pairExpires: state.pairExpires,
+          get pairCode() { return state.pairCode; }, get pairExpires() { return state.pairExpires; },
           setSnapshot: function (list) { state.snapshot = Array.isArray(list) ? list.slice(0, 500) : []; },
           setInboxHandler: function (fn) { state.onInbox = typeof fn === 'function' ? fn : null; },
           regeneratePair() { Object.assign(state, makePairState()); return { pairCode: state.pairCode, pairExpires: state.pairExpires }; },
@@ -357,7 +393,7 @@ function start(opts) {
       };
       server.once('error', onError);
       server.once('listening', onOk);
-      server.listen(port, '0.0.0.0');
+      server.listen(port, opts.loopbackOnly ? '127.0.0.1' : '0.0.0.0');
     };
     tryPort(0);
   });

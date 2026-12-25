@@ -1,7 +1,7 @@
 (function () {
   try {
     var params = new URLSearchParams(location.search);
-    if (params.get('selftest') === '1') {
+    if (window.desktop?.testMode === true && params.get('selftest') === '1') {
       try {
         localStorage.removeItem('liuyaoshu.proto.v1');
         localStorage.removeItem('liuyao.cases.v1');
@@ -13,7 +13,7 @@
     var rawTheme = params.get('theme') || saved.theme || 'mist';
     var legacyMap = { warm: 'mist', paper: 'mist', jiangnan: 'rain', jade: 'night' };
     var theme = legacyMap[rawTheme] || rawTheme;
-    if (!/^(mist|rain|ink|night)$/.test(theme)) theme = 'mist';
+    if (!/^(mist|rain|ink|night|maple)$/.test(theme)) theme = 'mist';
 
     var route = params.get('s') || 'home';
     if (/^(library|reader)$/.test(route)) route = 'study';

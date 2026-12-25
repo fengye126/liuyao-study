@@ -41,16 +41,16 @@ function resolveLocalBookHref(href, appDir = __dirname, sourceRoot = '') {
   const rel = path.normalize(match[1]);
   if (path.isAbsolute(rel) || rel === '..' || rel.startsWith('..' + path.sep)) return href;
   const roots = [
+    path.resolve(appDir, '../../../05_书房'),
     path.resolve(appDir, '../../05_书房'),
-    path.resolve(process.cwd(), '../../05_书房'),
-    ...'CDEFG'.split('').map(drive => `${drive}:\\六爻工具\\05_书房`)
+    ...(sourceRoot ? [path.resolve(sourceRoot)] : [])
   ];
   for (const root of roots) {
     const candidate = path.resolve(root, rel);
     if (!candidate.startsWith(path.resolve(root) + path.sep)) continue;
     if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return pathToFileURL(candidate).href;
   }
-  const searchRoot = sourceRoot || 'D:\\BaiduNetdiskDownload';
+  const searchRoot = sourceRoot;
   const basename = path.basename(rel).toLowerCase();
   if (fs.existsSync(searchRoot)) {
     const found = indexFiles(searchRoot).get(basename);

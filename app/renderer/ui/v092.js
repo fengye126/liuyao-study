@@ -292,15 +292,9 @@
     if (setGrid) {
       new MutationObserver(rafDebounce(balanceSettingsColumns)).observe(setGrid, { childList: true });
     }
-    // 切换视图时补一次同步（尤其打开设置页后动态测量真实高度）
-    document.addEventListener('click', function (e) {
-      if (e.target.closest('[data-route="settings"]')) setTimeout(balanceSettingsColumns, 80);
-      if (e.target.closest('[data-route="study"]')) setTimeout(function () {
-        window.__v092Part1 && window.__v092Part1.enhanceStudyShelf();
-      }, 80);
-      if (e.target.closest('[data-route="reader"], .showcase-book, .bv6-item, #homeReading')) {
-        setTimeout(syncReadingState, 120);
-      }
+    document.addEventListener('liuyao:view',({detail:view})=>{
+      if(view==='study')window.__v092Part1?.enhanceStudyShelf();
+      if(view==='reader')syncReadingState();
     });
   }
 
@@ -319,7 +313,7 @@
 
   /* 1. 同步真实书籍数与录音总数（彻底消灭 152 vs 178、351 vs 463 数字打架） */
   function syncRealCounts() {
-    var totalBooks = (window.LIBRARY && Array.isArray(window.LIBRARY.books)) ? window.LIBRARY.books.length : 0;
+    var totalBooks = window.LIUYAO_LIBRARY?.books?.length || 0;
     if (!totalBooks) totalBooks = $$('#v090FullShelfSec .bv6-item').length;
     if (totalBooks > 0) {
       var scrollBtn = $('#v090ScrollToShelf');
@@ -427,10 +421,14 @@
       if (e.target && e.target.id === 'cAudioQuery') setTimeout(syncSearchEmptyStates, 60);
     });
     document.addEventListener('click', function (e) {
-      if (e.target.closest('[data-route]')) setTimeout(function () { cleanReaderResidual(); syncRealCounts(); }, 100);
+
       if (e.target.closest('#mediaTabs button')) setTimeout(syncRealCounts, 120);
     });
-    setTimeout(syncRealCounts, 900);
+    document.addEventListener('liuyao:view',({detail:view})=>{
+      cleanReaderResidual();
+      if(view==='study')syncRealCounts();
+    });
+    window.addEventListener('liuyao:study-data-ready',syncRealCounts);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootV93);

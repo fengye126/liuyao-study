@@ -182,7 +182,7 @@ window.CLessons = (() => {
   }
 
   function renderBookmarks(){const r=record(),host=document.querySelector('#cLessonBookmarks');if(!host)return;host.innerHTML=(r.bookmarks||[]).map(b=>`<button type="button" data-c-audio-bookmark="${esc(b.id)}"><time>${stamp(b.time)}</time><span>${esc(b.note)}</span></button>`).join('');}
-  function savePosition(force=false){if(!current)return;const audio=document.querySelector('#lessonAudio');if(!audio?.currentSrc||norm(audio.currentSrc)!==norm(current.audio)||!Number.isFinite(audio.currentTime))return;if(force||Date.now()-lastSave>5000){lastSave=Date.now();record().position=audio.currentTime;persist()}}
+  function savePosition(force=false){if(!current)return;const audio=document.querySelector('#lessonAudio');if(!audio?.currentSrc||norm(audio.currentSrc)!==norm(current.audio)||!Number.isFinite(audio.currentTime))return;if(force||Date.now()-lastSave>5000){lastSave=Date.now();record().position=audio.ended?0:audio.currentTime;persist()}}
   function beforeRender(){savePosition(true);if(onResume)document.querySelector('#lessonAudio').removeEventListener('loadedmetadata',onResume);current=null;}
 
   function decorateLessonTools(view){
@@ -212,7 +212,7 @@ window.CLessons = (() => {
     if(errBtn){let c=0;try{c=(JSON.parse(localStorage.getItem('liuyao.lessonErrors.v1')||'[]')||[]).filter(x=>Number(x.n)===Number(item.n)).length}catch{} errBtn.textContent=c?('报错 '+c):'报错';}
     let bookmarks=document.querySelector('#cLessonBookmarks');if(!bookmarks){bookmarks=document.createElement('aside');bookmarks.id='cLessonBookmarks';bookmarks.setAttribute('aria-label','听课笔记');view.querySelector('.lesson-audio').after(bookmarks)}
     renderText();renderBookmarks();const audio=document.querySelector('#lessonAudio'),r=record();decorateSync(view,audio);lessonBookLinks();decorateLessonTools(view);
-    const position=r.position;onResume=()=>{if(current===item&&position>0&&Number.isFinite(audio.duration))audio.currentTime=Math.min(position,Math.max(0,audio.duration-1));};if(audio.readyState>=1)onResume();else audio.addEventListener('loadedmetadata',onResume,{once:true});
+    const position=window.CAudioResume?.(item.audio)??r.position;onResume=()=>{if(current===item&&position>0&&Number.isFinite(audio.duration))audio.currentTime=Math.min(position,Math.max(0,audio.duration-1));};if(audio.readyState>=1)onResume();else audio.addEventListener('loadedmetadata',onResume,{once:true});
   }
   /* ---- v0.9.0：按真实六爻课题语义聚类的录音书库（彻底替代机械每十课分组） ---- */
   function cleanAudioTitle(raw){
@@ -417,7 +417,7 @@ window.CLessons = (() => {
       app.toast('已记下 '+stamp(t)+' 的错字');
     });
   }
-  function init(api){app=api;const audio=document.querySelector('#lessonAudio');audio.addEventListener('timeupdate',()=>savePosition());audio.addEventListener('pause',()=>savePosition(true));window.addEventListener('pagehide',()=>savePosition(true));
+  function init(api){app=api;const audio=document.querySelector('#lessonAudio');audio.addEventListener('timeupdate',()=>savePosition());audio.addEventListener('pause',()=>savePosition(true));audio.addEventListener('ended',()=>savePosition(true));window.addEventListener('pagehide',()=>savePosition(true));
     document.addEventListener('click',e=>{if(e.target.closest('#cLessonOriginal')){raw=!raw;renderText()}else if(e.target.closest('#cLessonCorrect'))correct();else if(e.target.closest('#cLessonImage')){const v=document.querySelector('#view-lesson'),on=v.classList.toggle('c-show-lesson-image');document.querySelector('#cLessonImage').setAttribute('aria-expanded',String(on));if(on){imageScroll=window.scrollY;if(innerWidth<=900)v.querySelector('.lesson-img').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}else if(innerWidth<=900)window.scrollTo(0,imageScroll);}else if(e.target.closest('#cLessonBookmark'))bookmark();
     else if(e.target.closest('#cLessonReport'))reportError();
     else if(e.target.closest('#cLessonSpeed')){const a=document.querySelector('#lessonAudio');if(a){const rates=[.75,1,1.25,1.5,2];const i=rates.indexOf(a.playbackRate);a.playbackRate=rates[(i+1)%rates.length];}}

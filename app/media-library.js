@@ -36,9 +36,8 @@ function configPath(dataDir) {
 }
 
 function defaultRoot(dataDir, renderer) {
-  const idx = indexOf(renderer);
-  const legacy = idx && idx.root ? idx.root : 'D:/BaiduNetdiskDownload';
-  try { if (legacy && fs.existsSync(legacy)) return legacy; } catch (e) {}
+  const configured = process.env.LIUYAO_MEDIA_ROOT;
+  if (configured && path.isAbsolute(configured) && fs.existsSync(configured)) return configured;
   return path.join(dataDir, 'media');
 }
 

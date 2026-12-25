@@ -15,8 +15,12 @@ function fileOf(dataDir) { return path.join(dataDir, NAME); }
 function load(dataDir) {
   try {
     const raw = JSON.parse(fs.readFileSync(fileOf(dataDir), 'utf8'));
-    return raw && Array.isArray(raw.items) ? raw : { items: [] };
-  } catch (e) { return { items: [] }; }
+    if(!Array.isArray(raw?.items))throw new Error('收件箱结构无效');
+    return raw;
+  } catch (error) {
+    if(error.code==='ENOENT')return {items:[]};
+    throw new Error('手机收件箱无法读取，已保留原文件');
+  }
 }
 
 function save(dataDir, data) {
@@ -28,17 +32,18 @@ function save(dataDir, data) {
 
 function append(dataDir, item) {
   const data = load(dataDir);
+  if(data.items.length>=MAX_ITEMS)throw Object.assign(new Error('请先合并收件箱'),{code:'INBOX_FULL'});
+  if(typeof item.text!=='string'||!item.text.trim()||item.text.length>MAX_TEXT)throw new Error('提交内容无效');
   const id = crypto.randomUUID();
   const rec = {
     id,
     at: Date.now(),
     kind: item.kind,
     caseId: item.caseId || '',
-    text: String(item.text || '').slice(0, MAX_TEXT),
+    text: item.text,
     ip: item.ip || ''
   };
   data.items.push(rec);
-  if (data.items.length > MAX_ITEMS) data.items = data.items.slice(-MAX_ITEMS);
   save(dataDir, data);
   return rec;
 }
@@ -52,4 +57,4 @@ function ack(dataDir, id) {
 }
 function count(dataDir) { return load(dataDir).items.length; }
 
-module.exports = { fileOf, load, save, append, list, ack, count, MAX_TEXT };
+module.exports = { fileOf, load, save, append, list, ack, count, MAX_TEXT, MAX_ITEMS };

@@ -11,10 +11,13 @@
 <link rel="stylesheet" href="ui/v092.css">
 <link rel="stylesheet" href="ui/v095.css">
 <link rel="stylesheet" href="ui/v100.css">
+<link rel="stylesheet" href="ui/v108.css">
 <script src="方案预览/c-core.js"></script>
 <script src="方案预览/c-lesson26.js"></script>
 <script src="方案预览/c-dialog.js"></script>
 <script src="方案预览/c-storage.js"></script>
+<script src="core/case-trash.js"></script>
+<script src="core/video-progress.js"></script>
 <script src="方案预览/c-cases.js"></script>
 <script src="方案预览/c-study.js"></script>
 <script src="方案预览/c-lessons.js"></script>
@@ -117,7 +120,9 @@
 
 <div class="bg" id="bg" aria-hidden="true">
   <div class="bg-ambient"></div>
-  <div class="bg-ink-painting" id="v090InkPainting"></div>
+  <div class="bg-ink-painting" id="v090InkPainting"><div class="trigrams"></div></div>
+  <div class="bank near-left"></div><div class="bank near-right"></div>
+  <canvas id="inkWeather"></canvas>
   <div class="bg-live-art" id="v092LiveArt" aria-hidden="true">
     <svg class="live-bamboo" viewBox="0 0 360 280" fill="none">
       <g class="bamboo-sway-a">
@@ -178,6 +183,7 @@
         <button data-route="settings" data-nav="settings">设置</button>
       </nav>
       <div class="topbar-spacer"></div>
+      <div class="scene-picker" role="group" aria-label="切换水墨主题"></div>
       <button class="palette-btn" id="paletteBtn" title="搜索与命令（Ctrl+K）">
         <svg aria-hidden="true"><use href="#i-search"/></svg>
         <span>搜索与跳转</span>
@@ -186,91 +192,54 @@
     </header>
 
     <main class="main" id="main">
-      <!-- ================= 首页（五格江南水墨Bento） ================= -->
+      <!-- ================= 首页 · 全景 ================= -->
       <section class="view" data-view="home" id="view-home" aria-label="首页">
         <div class="home-body" id="homeBody">
-          <div class="home-bento-grid" id="homeDesk">
-            <!-- 格1：开始起卦主卡 -->
-            <article class="bento-card bento-cast" aria-label="开始起卦">
-              <div class="bento-cast-copy">
-                <span class="seal-dot-top" aria-hidden="true"></span>
-                <h1 class="bento-title-lg">开始起卦</h1>
-                <p class="bento-sub">摇卦、逐爻录入、直接选卦或时间起卦</p>
-                <div class="bento-cast-actions">
-                  <button type="button" class="btn-ink-solid" id="homeCastCta" data-route="cast">
-                    <span>选择起卦方式</span>
-                    <span class="cta-chev" aria-hidden="true">›</span>
-                  </button>
-                </div>
-              </div>
-              <div class="bento-coin-stage" id="v090HomeCoinStage" aria-hidden="true">
-                <img class="hero-coin-art" src="ui/assets/v090/prop-coin-mist.png" alt="">
-              </div>
-            </article>
-
-            <!-- 格2：卦例档案 -->
-            <button type="button" class="bento-card bento-revisit" id="homeRevisit">
-              <div class="revisit-body">
-                <span class="card-head-serif">卦例档案</span>
-                <strong class="revisit-q" id="v090HomeCaseQ">问论文二审能否通过</strong>
-                <span class="revisit-status" id="v090HomeCaseFlag"><i class="seal-dot"></i> 待回访</span>
-                <p class="revisit-desc" id="v090HomeCaseSub">点击检阅卦体、当时笔记与应验记录</p>
-                <span class="sr-only"><span id="homeRevisitN">0</span><span id="homeRevisitS"></span><span id="v090HomeMiniHex"></span></span>
-              </div>
-              <span class="bento-pill-btn">查看全部卦例 <i aria-hidden="true">›</i></span>
+          <div id="homeDesk">
+            <h1 class="sr-only">六爻书房</h1>
+            <button type="button" id="homeCastCta" data-route="cast">
+              <strong>起卦</strong><span class="home-arrow" aria-hidden="true">→</span>
             </button>
-
-            <!-- 格3：今日历法 -->
-            <article class="bento-card bento-almanac" aria-label="今日历法">
-              <div class="almanac-head">
-                <span class="card-head-serif">今日历法</span>
-                <button type="button" class="alm-wheel-toggle" id="v090WheelToggle" title="展开节气罗盘" aria-expanded="false">历盘</button>
-              </div>
-              <div class="alm-clean-stack">
-                <strong class="alm-big-date" id="v090HomeDate">12月6日 星期日</strong>
-                <span class="alm-lunar-line" id="v090HomeLunar">农历十月廿八 · <em id="v090HomeTerm">大雪</em></span>
-                <span class="alm-gz-line" id="v090HomePillars">丙午年  己亥月  甲寅日</span>
-                <span class="alm-xun-inline" id="v090HomeXun">旬空 子丑</span>
-                <span class="sr-only" id="v090HomeAlmanac"></span>
-              </div>
-              <div class="alm-wheel-drawer" id="v090WheelDrawer" hidden>
+            <button type="button" id="homeReading">
+              <strong>阅读</strong>
+              <span class="reading-caption"><span id="homeReadingBook"></span><span id="homeReadingPct"></span></span>
+              <span id="homeReadingMeta"></span>
+              <progress id="readingProgress" max="100" value="0"></progress>
+            </button>
+            <article class="home-calendar" aria-label="挂历">
+              <button id="openMonth" aria-haspopup="dialog">
+                <strong>挂历</strong>
+                <span id="v090HomeDate"></span>
+                <span id="v090HomeLunar"><em id="v090HomeTerm"></em></span>
+                <span id="v090HomePillars"></span>
+                <span id="v090HomeXun"></span>
+              </button>
+              <button class="alm-wheel-toggle" id="v090WheelToggle" aria-haspopup="dialog" aria-expanded="false">节气罗盘</button>
+              <dialog id="monthCalendar" aria-labelledby="monthName">
+                <div class="month-bar">
+                  <button data-step="-1" aria-label="上个月">‹</button>
+                  <strong id="monthName"></strong>
+                  <button data-step="1" aria-label="下个月">›</button>
+                  <button id="monthToday">今天</button>
+                  <button id="closeMonth" aria-label="关闭月历">×</button>
+                </div>
+                <div id="monthDays"></div>
+                <div class="calendar-details"></div><div id="dayDetail" aria-live="polite"></div>
+              </dialog>
+              <dialog id="v090WheelDrawer" aria-label="节气罗盘">
+                <div class="month-bar"><strong>节气罗盘</strong><button id="closeWheel" aria-label="关闭罗盘">×</button></div>
                 <div class="wheel-wrap" id="wheelWrap"><svg id="wheelSvg" viewBox="0 0 220 220" aria-hidden="true"></svg></div>
                 <div class="sr-only" aria-hidden="true"><span id="wrDate"></span><span id="wrJieqi"></span><span id="wrShichen"></span><span id="wrStar"></span><span id="wrToday"></span></div>
-              </div>
+              </dialog>
             </article>
 
-            <!-- 格4：继续听课 -->
-            <button type="button" class="bento-card bento-listen" id="homeListening">
-              <div class="listen-head">
-                <span class="card-head-serif"><img class="head-bamboo-ico" src="ui/assets/v090/ico-bamboo.png" alt="" aria-hidden="true">继续听课</span>
-                <span class="sr-only" id="homeListenPctBadge"></span>
-              </div>
-              <div class="listen-wave-stage" aria-hidden="true">
-                <img class="listen-wave-art" src="ui/assets/v090/prop-wave.png" alt="">
-              </div>
-              <span class="listen-pill-bar">
-                <strong id="homeListenTitle">《增删卜易》内部讲解 第 1 课</strong>
-              </span>
-              <span class="sr-only"><span id="homeListenMeta"></span><span id="homeListenFill"></span></span>
-            </button>
-
-            <!-- 格5：继续阅读 -->
-            <button type="button" class="bento-card bento-read" id="homeReading">
-              <span class="card-head-serif">继续阅读</span>
-              <div class="read-card-row">
-                <div class="read-book-photo" id="v090HomeBookCover" aria-hidden="true">
-                  <img src="ui/assets/v090/prop-book.png" alt="">
-                  <span class="rbp-title" id="v090HomeBookSpine">古筮真诠</span>
-                  <span class="sr-only" id="v090HomeBookBadge"></span>
-                </div>
-                <div class="read-info">
-                  <strong class="read-title" id="homeReadingBook">《古筮真诠》</strong>
-                  <span class="read-meta" id="homeReadingMeta">野鹤自序</span>
-                  <span class="sr-only"><span id="v090HomeBookBar"></span><span id="homeReadingPct">0%</span></span>
-                </div>
-              </div>
-            </button>
+            <div class="desk-links">
+              <button id="homeArchive">全部卦例 <span id="archiveCount"></span></button>
+              <button id="homeRevisit">待回访 <span id="homeRevisitN"></span></button>
+              <button id="homeListening">听课<span id="homeListenTitle" class="sr-only"></span></button>
+            </div>
           </div>
+
         </div>
       </section>
 
@@ -291,7 +260,7 @@
             </div>
             <label class="study-top-search">
               <svg aria-hidden="true"><use href="#i-search"/></svg>
-              <input id="bookQuery" type="search" placeholder="搜索书名或作者…" aria-label="检索书籍">
+              <input id="bookQuery" type="search" placeholder="搜索书名或作者…" aria-label="检索书籍" aria-keyshortcuts="Control+f Meta+f" title="Ctrl + F 查找，Esc 清空">
             </label>
           </div>
           <div class="view-head-side sbh-practice-slot"></div>
@@ -750,22 +719,23 @@
         <div class="case-archive-shell">
           <div id="caseListWrap" class="case-list-pane">
             <div class="case-head-inline">
-              <span class="chi-title"><img src="ui/assets/v090/ico-pen.png" alt="" aria-hidden="true">数字卦案档案馆 · <b class="num" id="caseTotal">0</b>宗</span>
+              <span class="chi-title"><img src="ui/assets/v090/ico-pen.png" alt="" aria-hidden="true">卦例 · <b class="num" id="caseTotal">0</b>宗</span>
               <span class="sr-only" id="caseVisitTotal">0</span>
               <button class="btn-ink-solid btn-pill-sm" id="newCaseBtn" title="新建一条卦例">+ 新建卦例</button>
             </div>
             <div class="case-toolbar">
               <label class="case-search">
-                <input id="caseQuery" type="search" placeholder="搜索事由、卦名或分类" aria-label="搜索卦例">
+                <input id="caseQuery" aria-controls="caseGroups" type="search" placeholder="搜索事由、卦名、反馈或复盘" aria-label="搜索卦例" aria-keyshortcuts="Control+f Meta+f" title="Ctrl + F 查找，Enter 打开首条，Esc 清空">
               </label>
               <div class="case-toolbar-sub">
                 <div class="filters" id="caseFilters" role="group" aria-label="卦例分类筛选"></div>
-                <button class="switch" id="revisitOnly" aria-pressed="false" hidden>
+                <button class="switch" id="revisitOnly" type="button" aria-pressed="false" title="只看待回访卦例">
                   <span class="switch-track" aria-hidden="true"></span><span>待回访</span>
                 </button>
               </div>
             </div>
-            <div class="case-groups" id="caseGroups"></div>
+            <button class="btn btn-sm" type="button" id="resumeCaseDraft" hidden>继续最近草稿</button>
+            <span class="sr-only" id="caseMatchCount" role="status"></span><div class="case-groups" id="caseGroups"></div>
           </div>
           <div class="case-detail" id="caseDetail" hidden></div>
         </div>
@@ -779,53 +749,42 @@
             <h1>设置</h1>
             <p class="sub">主题、阅读、存储与局域网共享</p>
           </div>
-          <div class="view-head-side">本机存储<br>App <span class="num">v1.0.0</span></div>
+          <div class="view-head-side">本机存储<br>App <span class="num" data-app-version>—</span></div>
         </div>
         <nav class="settings-shortcuts" aria-label="设置页定位">
           <button type="button" class="btn btn-sm v100-pill" data-setting-jump="setThemeTitle">主题</button>
           <button type="button" class="btn btn-sm v100-pill" data-setting-jump="setFontTitle">阅读设置</button>
           <button type="button" class="btn btn-sm" data-setting-jump="setSyncTitle">备份</button>
-          <button type="button" class="btn btn-sm" data-setting-jump="setUpdateTitle">版本与资料</button>
+          <button type="button" class="btn btn-sm" data-setting-jump="setKeyTitle">快捷键</button>
+          <button type="button" class="btn btn-sm" data-setting-jump="setUpdateTitle">版本与更新</button>
         </nav>
         <div class="settings-grid">
           <div class="set-col">
             <section class="panel set-block" aria-labelledby="setThemeTitle">
               <div class="set-head">
                 <h2 id="setThemeTitle">书房主题</h2>
-                <p>四套独立审美 · 切换即全站重绘</p>
+                <p>切换后自动保存</p>
               </div>
-              <div class="theme-cards theme-cards-4" id="themeCards">
+              <div class="theme-cards" id="themeCards">
                 <button type="button" class="theme-card" data-theme-opt="mist" aria-pressed="true">
-                  <span class="theme-art ta-mist" aria-hidden="true">
-                    <span class="ta-rail"></span>
-                    <span class="ta-sheet"><i class="ta-line"></i><i class="ta-dot"></i></span>
-                  </span>
-                  <span class="theme-name">雾白清诗 <span class="cur">当前</span></span>
-                  <span class="theme-desc">晨雾宣纸 · 薄纱层次 · 墨青轻按钮配朱砂点</span>
+                  <span class="theme-art" aria-hidden="true"></span>
+                  <span class="theme-name">太虚观象 <span class="cur">当前</span></span>
                 </button>
                 <button type="button" class="theme-card" data-theme-opt="rain" aria-pressed="false">
-                  <span class="theme-art ta-rain" aria-hidden="true">
-                    <span class="ta-rail"></span>
-                    <span class="ta-sheet"><i class="ta-line"></i><i class="ta-dot"></i></span>
-                  </span>
-                  <span class="theme-name">烟雨临窗 <span class="cur">当前</span></span>
-                  <span class="theme-desc">温润米宣 · 江南竹影 · 案卷书房微浮意境</span>
+                  <span class="theme-art" aria-hidden="true"></span>
+                  <span class="theme-name">烟雨石桥 <span class="cur">当前</span></span>
                 </button>
                 <button type="button" class="theme-card" data-theme-opt="ink" aria-pressed="false">
-                  <span class="theme-art ta-ink" aria-hidden="true">
-                    <span class="ta-rail"></span>
-                    <span class="ta-sheet"><i class="ta-line"></i><i class="ta-dot"></i></span>
-                  </span>
-                  <span class="theme-name">烟雨墨韵 <span class="cur">当前</span></span>
-                  <span class="theme-desc">水岸雾白 · 浓墨青黛 · 主次对比分明</span>
+                  <span class="theme-art" aria-hidden="true"></span>
+                  <span class="theme-name">竹径听风 <span class="cur">当前</span></span>
                 </button>
                 <button type="button" class="theme-card" data-theme-opt="night" aria-pressed="false">
-                  <span class="theme-art ta-night" aria-hidden="true">
-                    <span class="ta-rail"></span>
-                    <span class="ta-sheet"><i class="ta-line"></i><i class="ta-dot"></i></span>
-                  </span>
-                  <span class="theme-name">夜墨灯影 <span class="cur">当前</span></span>
-                  <span class="theme-desc">夜间护眼 · 玄墨底色 · 暖灯金与朱砂点睛</span>
+                  <span class="theme-art" aria-hidden="true"></span>
+                  <span class="theme-name">寒江渔火 <span class="cur">当前</span></span>
+                </button>
+                <button type="button" class="theme-card" data-theme-opt="maple" aria-pressed="false">
+                  <span class="theme-art" aria-hidden="true"></span>
+                  <span class="theme-name">疏梅映雪 <span class="cur">当前</span></span>
                 </button>
               </div>
               <div class="font-row" style="justify-content:flex-start;margin-top:12px;gap:14px;flex-wrap:wrap">
@@ -882,19 +841,19 @@
                 <button class="btn btn-primary btn-sm" id="syncNow" type="button">创建备份</button>
                 <button class="btn btn-sm" id="pairNew" type="button">导出加密备份</button>
               </div>
-              <div class="backup-head" style="margin-top:12px;font-size:12px;color:var(--ink-2)">最近三份完整备份</div>
+              <div class="backup-head" style="margin-top:12px;font-size:12px;color:var(--ink-2)">最近三份本机快照（含自动备份）</div>
               <div id="backupList" style="margin-top:6px"></div>
               <span class="tiny" id="lastSync" style="display:block;margin-top:6px">仅保存于本机</span>
             </section>
 
             <section class="panel set-block" aria-labelledby="setUpdateTitle">
-              <div class="set-head"><h2 id="setUpdateTitle">版本与更新</h2><p>当前版本 v1.0.0</p></div>
-              <div class="version-line"><span class="v">v1.0.0</span><span class="tag">Windows 桌面版</span></div>
+              <div class="set-head"><h2 id="setUpdateTitle">版本与更新</h2><p>当前版本 <span data-app-version>—</span></p></div>
+              <div class="version-line"><span class="v" data-app-version>—</span><span class="tag">Windows 桌面版</span></div>
               <div class="update-actions">
                 <button class="btn btn-primary btn-sm" id="checkUpdate">检查更新</button>
                 <button class="btn btn-sm" id="ghReleases">GitHub Releases</button>
               </div>
-              <p class="update-status" id="updateStatus">当前版本 v1.0.0</p>
+              <p class="update-status" id="updateStatus">等待获取桌面应用版本</p>
             </section>
           </div>
         </div>
@@ -933,11 +892,11 @@
   <div class="cmdk-panel">
     <div class="cmdk-input-row">
       <svg aria-hidden="true"><use href="#i-search"/></svg>
-      <input class="cmdk-input" id="cmdkInput" type="text" role="combobox" aria-expanded="true" aria-controls="cmdkList" aria-autocomplete="list" aria-activedescendant="" placeholder="搜索与跳转：页面、起卦、卦例、主题、背景…" autocomplete="off" spellcheck="false">
+      <input class="cmdk-input" id="cmdkInput" type="text" role="combobox" aria-label="搜索与跳转" aria-expanded="false" aria-controls="cmdkList" aria-autocomplete="list" aria-activedescendant="" placeholder="搜索与跳转：页面、起卦、卦例、主题、背景…" autocomplete="off" spellcheck="false">
       <span class="cmdk-esc">ESC 关闭</span>
     </div>
     <div class="cmdk-list" id="cmdkList" role="listbox" aria-label="命令列表"></div>
-    <div class="cmdk-foot"><div class="keys"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 执行</span><span><kbd>Esc</kbd> 关闭</span></div><span id="cmdkCount">—</span></div>
+    <div class="cmdk-foot"><div class="keys"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 执行</span><span><kbd>Esc</kbd> 关闭</span></div><span id="cmdkCount" role="status">—</span></div>
   </div>
 </div>
 
@@ -1025,6 +984,8 @@
 <script src="core/desktop-services.js"></script>
 <script src="core/dependency-loader.js"></script>
 <script src="data/books-struct-index.js"></script>
+<script src="core/case-index.js"></script>
+<script src="core/command-palette.js"></script>
 <script src="core/app-core.js"></script>
 <script src="方案预览/c-drafts.js"></script>
 <script src="方案预览/desktop-bridge.js"></script>
@@ -1035,6 +996,7 @@
 <script src="ui/v092.js"></script>
 <script src="ui/v095.js"></script>
 <script src="ui/v100.js"></script>
+<script src="ui/ink-scene.js"></script>
 <script src="ui/plate-draw.js"></script>
 </body>
 </html>

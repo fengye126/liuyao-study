@@ -9,8 +9,36 @@
   const meaningful=(s,n)=>!!n.trim()||s.confirmed||(s.tossed||[]).length>0||s.mode!=='program';
   const persist=()=>{
     if(!enabled)return;
-    try{localStorage.setItem(key,JSON.stringify(store));input.dataset.saved='true';$('#cDraftError')?.remove();}
+    try{localStorage.setItem(key,JSON.stringify(store));input.dataset.saved='true';$('#cDraftError')?.remove();return true;}
     catch{input.dataset.saved='false';if(!$('#cDraftError')){const p=document.createElement('p');p.id='cDraftError';p.setAttribute('role','status');p.textContent='本机空间不足，草稿尚未保存';input.after(p);}}
+  };
+  // 手机待占问早于第一次摇卦，不能只挂在会随爻序变化的草稿编号上。
+  function showPending(){
+    const q=$('#castQuestion'), pending=store.pendingMobile;
+    let banner=$('#mobilePendingQuestion');
+    if(!pending){banner?.remove();return;}
+    if(!q.value.trim())q.value=pending.text;
+    window.CSetMobileQuestion?.(q.value);
+    if(!banner){
+      banner=document.createElement('p');banner.id='mobilePendingQuestion';
+      banner.style.cssText='overflow-wrap:anywhere;max-height:6em;overflow:auto';
+      $('#castDayline').after(banner);
+    }
+    banner.textContent='手机待占问 · '+pending.text;
+  }
+  window.CAcceptPendingQuestion=item=>{
+    if(!enabled||!ready||!item.id||window.CRestoringData)return false;
+    if(store.pendingMobile)return store.pendingMobile.id===item.id;
+    if($('#castQuestion').value.trim())return false;
+    store.pendingMobile={id:item.id,text:item.text};
+    if(!persist()){delete store.pendingMobile;return false;}
+    showPending();
+    return true;
+  };
+  window.CSavedPendingQuestion=()=>{
+    if(!store.pendingMobile)return;
+    delete store.pendingMobile;
+    showPending();
   };
   function flush(){
     clearTimeout(timer);if(!enabled||!ready||restoring||!id||!snapshot)return;
@@ -29,6 +57,7 @@
   function loadNote(record){
     setNote(record?.note||'');input.dataset.castId=id;
     const q=$('#castQuestion');if(q)q.value=record?.question||'';
+    showPending();
     const category=$('#castCategory');if(category)category.value=record?.category||'';
     document.querySelectorAll('#cSaveGender input').forEach(e=>e.checked=e.value===(record?.gender||''));
   }
@@ -51,22 +80,26 @@
     field.addEventListener('blur',flush);
   }
   window.addEventListener('pagehide',flush);
+  window.addEventListener('pageshow',()=>{if(ready)showPending()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
   for(const s of ['#castQuestion','#castCategory','#cSaveGender'])$(s)?.addEventListener('change',flush);
   new MutationObserver(()=>window.CCastChanged()).observe($('#plateTableRows'),{childList:true});
   new MutationObserver(()=>window.CCastChanged()).observe($('#plateTime'),{childList:true});
-  Promise.resolve(window.__LIUYAO_ENGINE || window.__LIUYAO_DEPS).then(()=>requestAnimationFrame(()=>{
+  // 仅在核心已完成初始化后恢复。页面被遮挡时可能没有动画帧。
+  function restoreDraft(){
     if(!window.CGetCastSnapshot)return;
     const record=store.drafts[store.active];
     if(enabled&&record?.snapshot){
       restoring=true;const ok=window.CRestoreCastSnapshot?.(record.snapshot);restoring=false;
       if(ok){id=signature(CGetCastSnapshot());snapshot=CGetCastSnapshot();loadNote(record);}
     }
-    ready=true;sync();
+    ready=true;sync();showPending();
     let legacy='';try{legacy=localStorage.getItem(legacyKey)||''}catch{}
     if(enabled&&legacy.trim()&&!input.value.trim()){
       const b=document.createElement('button');b.type='button';b.className='btn c-legacy-note';b.textContent='恢复旧笔记';input.before(b);
       b.addEventListener('click',()=>{setNote(legacy);flush();try{localStorage.removeItem(legacyKey)}catch{}b.remove()});
     }
-  }));
+  }
+  if(document.documentElement.dataset.ready==='1')restoreDraft();
+  else document.addEventListener('liuyao:ready',restoreDraft,{once:true});
 })();

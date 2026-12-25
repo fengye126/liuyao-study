@@ -1,0 +1,10 @@
+const fs=require('node:fs'), path=require('node:path');
+const target=path.resolve(process.argv[2],'renderer');
+global.window=global;
+require('../../app/renderer/data/library.js');
+require('../../app/renderer/data/lessons-manifest.js');
+const emit=(file,name,value)=>fs.writeFileSync(path.join(target,file),'window.'+name+' = '+JSON.stringify(value)+';\n',{flag:'wx'});
+emit('data/library.js','LIUYAO_LIBRARY',{catalogOnly:true,base:'../05_书房/',books:LIUYAO_LIBRARY.books,notes:[]});
+emit('data/lessons-manifest.js','LESSONS',LESSONS.map(({n,title,img,audio})=>({n,title,img,audio,text:''})));
+emit('data/books-struct-index.js','BOOKS_STRUCT_INDEX',{});
+emit('core/notes-text.js','__NOTE_TEXT',{});

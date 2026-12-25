@@ -4,3 +4,5 @@ app/dist/
 
 app/renderer/data/books.js
 app/renderer/_mock_after.html
+app/out/
+app/renderer/data/books-struct.js

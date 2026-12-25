@@ -2,12 +2,42 @@ window.CStudy = (() => {
   const key='liuyao-c-learning-v1';let data={notes:[],attempts:[],drafts:{}},app,selection='',selectedRef=null,readerIdentity='',searchTerm='',searchTimer;
   try{data=Object.assign(data,JSON.parse(localStorage.getItem(key)||'{}'));}catch{}
   if(!Array.isArray(data.notes))data.notes=[];if(!Array.isArray(data.attempts))data.attempts=[];if(!data.drafts||typeof data.drafts!=='object')data.drafts={};
-  const esc=s=>CUI.esc(s),persist=()=>{if(window.CRestoringData)return false;try{localStorage.setItem(key,JSON.stringify(data));return true}catch{app?.toast('笔记尚未保存，请导出数据后释放本机空间');return false}};
+  const esc=s=>CUI.esc(s);
+  function persist(changes){
+    if(window.CRestoringData){app?.toast('正在恢复数据，请稍后再保存');return false}
+    const next={...data,...changes};
+    try{localStorage.setItem(key,JSON.stringify(next))}
+    catch{app?.toast('学习记录未保存，请检查本机空间后重试');return false}
+    data=next;
+    return true;
+  }
+  function onSave(dialog,action,save){
+    const form=dialog.el.querySelector('form'),input=form.querySelector('textarea');
+    const message=document.createElement('p');
+    message.setAttribute('role','alert');message.hidden=true;input.after(message);
+    input.addEventListener('input',()=>{message.hidden=true;input.removeAttribute('aria-invalid')});
+    form.addEventListener('submit',event=>{
+      if(event.submitter?.value!==action)return;
+      const value=input.value.trim();
+      const empty=!value&&input.required;
+      if(!empty&&save(value,form))return;
+      event.preventDefault();
+      message.textContent=empty?'请填写内容后再保存':'未能保存，输入内容已保留。请检查本机空间或等待数据恢复完成后重试。';
+      message.hidden=false;
+      if(empty)input.setAttribute('aria-invalid','true');
+      input.focus();
+    });
+    input.focus();
+  }
   const bookKey=r=>r.kind+':'+r.id;
   function practiceDraft(id){return data.drafts[id]||''}
   function attemptsFor(id){return data.attempts.filter(a=>a.target===id)}
-  function setPracticeDraft(id,text){data.drafts[id]=String(text);persist()}
-  function savePractice(id,text,ref){data.attempts.push({id:crypto.randomUUID(),target:id,text,reference:ref||null,at:Date.now()});delete data.drafts[id];persist()}
+  function setPracticeDraft(id,text){return persist({drafts:{...data.drafts,[id]:String(text)}})}
+  function savePractice(id,text,ref){
+    const drafts={...data.drafts};delete drafts[id];
+    const attempt={id:crypto.randomUUID(),target:id,text,reference:ref||null,at:Date.now()};
+    return persist({drafts,attempts:data.attempts.concat(attempt)});
+  }
   function commandMatches(q){
     if(!app||q.length<2)return [];
     const found=[];
@@ -125,14 +155,30 @@ window.CStudy = (() => {
     const d=CUI.dialog('书内查找','<label class="sr-only" for="cBookQuery">查找文字</label><input id="cBookQuery" type="search" placeholder="输入书内文字" autocomplete="off"><div id="cBookResults" class="c-search-results" aria-live="polite"></div>');
     const input=d.el.querySelector('input'),results=d.el.querySelector('#cBookResults');input.value=searchTerm;
     const run=()=>{searchTerm=input.value.trim();const matches=searchTerm?app.readerMatches(searchTerm).slice(0,60):[];results.innerHTML=matches.length?matches.map((m,i)=>`<button type="button" data-hit="${i}"><span>第 ${m.page+1} 页</span><p>${esc(m.snippet)}</p></button>`).join(''):(searchTerm?'<p class="c-muted">本书中没有匹配文字</p>':'');results.onclick=e=>{const b=e.target.closest('[data-hit]');if(!b)return;app.jumpAnchor(matches[Number(b.dataset.hit)].offset);d.el.close('selected');afterReader();};};
-    input.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(run,120)});run();input.focus();
+    input.addEventListener('input',()=>{
+      clearTimeout(searchTimer);
+      results.replaceChildren();
+      searchTimer=setTimeout(run,120);
+    });
+    input.addEventListener('keydown',e=>{
+      if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;
+      e.preventDefault();clearTimeout(searchTimer);run();
+      results.querySelector('[data-hit]')?.click();
+    });
+    d.el.addEventListener('close',()=>clearTimeout(searchTimer),{once:true});
+    run();input.focus();
   }
   function reference(){const r=selectedRef||app.reading();return {kind:r.item.kind,id:r.item.id,name:r.item.name,anchor:r.anchor,quote:selection.trim().slice(0,2500)}}
   function fmtTime(sec){const s=Math.max(0,Math.round(sec||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
   function addNote(ref){
     const choices=app.cases().map(c=>`<option value="${esc(c.id)}">${esc(c.q)}</option>`).join('');
     const d=CUI.dialog('摘录与笔记',`<div class="c-reference-source">${esc(ref.name)}${ref.lessonTime!=null?' · '+fmtTime(ref.lessonTime):''}</div><blockquote>${esc(ref.quote||'')}</blockquote><label for="cQuoteNote">笔记</label><textarea id="cQuoteNote" rows="4" placeholder="写下理解或疑问"></textarea><label for="cQuoteCase">关联卦例</label><select id="cQuoteCase"><option value="">仅存为读书笔记</option>${choices}</select>`,[{value:'cancel',label:'取消'},{value:'save',label:'保存',primary:true}]);
-    d.result.then(({value,form})=>{if(value!=='save')return;const entry={id:crypto.randomUUID(),reference:ref,note:form.querySelector('textarea').value.trim(),caseId:form.querySelector('select').value,createdAt:Date.now()};data.notes.push(entry);if(persist()){app.toast('已存入笔记库');renderStudyNoteEntry();}selection='';selectedRef=null;});
+    onSave(d,'save',(note,form)=>{
+      const entry={id:crypto.randomUUID(),reference:ref,note,caseId:form.querySelector('select').value,createdAt:Date.now()};
+      if(!persist({notes:data.notes.concat(entry)}))return false;
+      selection='';selectedRef=null;app.toast('已存入笔记库');renderStudyNoteEntry();
+      return true;
+    });
   }
   function highlightReaderQuote(quote){
     const q=String(quote||'').trim();
@@ -322,10 +368,25 @@ window.CStudy = (() => {
         const id = del.dataset.del;
         const target = data.notes.find(function(x){ return x.id === id; });
         const brief = String((target && target.note) || '').replace(/\s+/g, ' ').slice(0, 36);
-        Promise.resolve(CUI.confirm('删除这条笔记？', brief ? ('删除后无法恢复：' + brief + '…') : '删除后无法恢复。', '删除')).then(function(ok){
-          if(!ok)return;
-          data.notes = data.notes.filter(function(x){ return x.id !== id; });
-          if(persist()){ d.el.close(); openNoteLibrary(); app.toast('笔记已删除'); renderStudyNoteEntry(); }
+        if(!target)return;
+        const prompt=CUI.dialog('删除这条笔记？',
+          '<p>删除后无法恢复。'+(brief?' '+esc(brief)+'…':'')+'</p><p role="alert" hidden></p>',
+          [{value:'cancel',label:'取消'},{value:'confirm',label:'删除',primary:true}]);
+        const form=prompt.el.querySelector('form');
+        form.addEventListener('submit',event=>{
+          if(event.submitter?.value!=='confirm')return;
+          event.preventDefault();
+          if(!persist({notes:data.notes.filter(x=>x.id!==id)})){
+            const error=form.querySelector('[role="alert"]');
+            error.hidden=false;
+            error.textContent='删除未写入，笔记仍在，可重试。';
+            return;
+          }
+          prompt.el.close('confirm');
+          render();
+          el.querySelector('#cNoteQuery').focus({preventScroll:true});
+          app.toast('笔记已删除');
+          renderStudyNoteEntry();
         });
         return;
       }
@@ -335,10 +396,14 @@ window.CStudy = (() => {
   function editNote(n){
     const isNew=!n;
     const d=CUI.dialog(isNew?'新建笔记':'编辑笔记',`<label for="cNoteText">笔记内容</label><textarea id="cNoteText" rows="6" placeholder="写你的理解、疑问或结论">${esc(isNew?'':n.note||'')}</textarea>${(!isNew&&n.reference&&n.reference.quote)?`<blockquote class="c-note-refquote">${esc(n.reference.quote.slice(0,200))}</blockquote>`:''}`,[{value:'cancel',label:'取消'},{value:'save',label:'保存',primary:true}]);
-    d.result.then(({value,form})=>{if(value!=='save')return;const text=form.querySelector('textarea').value.trim();if(!text){app.toast('内容不能为空');return}
-      if(isNew){const entry={id:crypto.randomUUID(),reference:{kind:'manual',id:'',name:'随手笔记',anchor:{offset:0},quote:''},note:text,caseId:'',createdAt:Date.now()};data.notes.push(entry)}
-      else{n.note=text;n.updatedAt=Date.now()}
-      if(persist()){app.toast(isNew?'已新建笔记':'笔记已更新');renderStudyNoteEntry();}
+    d.el.querySelector('textarea').required=true;
+    onSave(d,'save',text=>{
+      const notes=isNew
+        ? data.notes.concat({id:crypto.randomUUID(),reference:{kind:'manual',id:'',name:'随手笔记',anchor:{offset:0},quote:''},note:text,caseId:'',createdAt:Date.now()})
+        : data.notes.map(item=>item.id===n.id?{...item,note:text,updatedAt:Date.now()}:item);
+      if(!persist({notes}))return false;
+      app.toast(isNew?'已新建笔记':'笔记已更新');renderStudyNoteEntry();
+      return true;
     });
   }
   function refreshStudyNoteCount(){
@@ -404,7 +469,8 @@ window.CStudy = (() => {
     const target='book:'+r.item.id+':'+r.anchor.offset;
     const d=CUI.dialog('独立分析',`<div class="c-practice-chart">${CCore.chartHTML(r.chart)}</div><label for="cBookAttempt">我的分析</label><textarea id="cBookAttempt" rows="5" placeholder="取用、依据与判断">${esc(practiceDraft(target))}</textarea>`,[{value:'cancel',label:'稍后继续'},{value:'compare',label:'保存并继续阅读原解',primary:true}]);
     const text=d.el.querySelector('textarea');text.required=true;text.addEventListener('input',()=>setPracticeDraft(target,text.value));
-    d.result.then(({value})=>{if(value!=='compare'||!text.value.trim())return;savePractice(target,text.value.trim(),{...r.item,anchor:r.anchor});app.turn(1)});
+    onSave(d,'compare',value=>savePractice(target,value,{...r.item,anchor:r.anchor}));
+    d.result.then(({value})=>{if(value==='compare')app.turn(1)});
   }
   function init(api){
     app=api;const controls=document.querySelector('#rv5Bar');
@@ -414,9 +480,7 @@ window.CStudy = (() => {
     }
     document.addEventListener('click',e=>{const b=e.target.closest('[data-c-reference]');if(!b)return;const n=data.notes.find(n=>n.id===b.dataset.cReference);if(n)openReference(n.reference)});
     attachExcerpt();
-    const tryMount=()=>{try{renderStudyNoteEntry();}catch(e){window.__cStudyErr=String(e)}};
-    tryMount();setInterval(tryMount,2000);
-    document.addEventListener('click',e=>{if(e.target.closest('[data-route="study"]'))setTimeout(tryMount,300)});
+    renderStudyNoteEntry();
   }
   return {init,afterReader,commandMatches,renderCaseReferences,practiceDraft,attemptsFor,setPracticeDraft,savePractice,openSearch,openNotes,openReference,listNotes,openNoteLibrary,editNote,refreshStudyNoteCount,renderStudyNoteEntry,renderChartLessonChip};
 })();

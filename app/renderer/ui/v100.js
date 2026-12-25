@@ -15,12 +15,18 @@
     nav.addEventListener('click', function (e) {
       var btn = e.target.closest('button, a');
       if (!btn) return;
-      try { btn.blur(); } catch (err) {}
-      nav.classList.add('v100-collapse-lock');
-      clearTimeout(nav._v100LockTimer);
-      nav._v100LockTimer = setTimeout(function () {
-        nav.classList.remove('v100-collapse-lock');
-      }, 420);
+      if (e.detail > 0) nav.classList.add('v100-collapse-lock');
+    });
+    nav.addEventListener('keydown', function (e) {
+      nav.classList.remove('v100-collapse-lock');
+      const buttons = $$('button', nav);
+      const index = buttons.indexOf(e.target);
+      if (index < 0 || !['ArrowDown','ArrowUp','Home','End'].includes(e.key)) return;
+      e.preventDefault();
+      let next = index + (e.key === 'ArrowDown' ? 1 : -1);
+      if (e.key === 'Home') next = 0;
+      if (e.key === 'End') next = buttons.length - 1;
+      buttons[(next + buttons.length) % buttons.length].focus();
     });
     nav.addEventListener('mouseleave', function () {
       nav.classList.remove('v100-collapse-lock');
@@ -99,6 +105,13 @@
 
   var plateMeta = { question: '', category: '', gender: '', background: '', verdict: '待定', yqMode: 'rough', yqRough: '', yqStart: '', yqEnd: '' };
 
+  // 手机待占问需同时显示在盘头、信息编辑框和保存预览。
+  window.CSetMobileQuestion = function (text) {
+    plateMeta.question = text;
+    var title = $('#v100PlateQuestion'), preview = $('#v100SmQuestionText');
+    if (title) title.textContent = text;
+    if (preview) preview.textContent = text;
+  };
   function syncPlateInfoUI() {
     var qEl = $('#v100PlateQuestion');
     var cEl = $('#v100PlateCat');
@@ -347,7 +360,7 @@
 
   function organizeSettingsPage() {
     var grid = $('#view-settings .settings-grid');
-    if (!grid) return;
+    if (!grid||grid.contains(document.activeElement)) return;
     var cards = $$('.set-block, .panel', grid).filter(function (el) {
       return el.parentElement && el.parentElement.classList.contains('set-col');
     });
@@ -371,22 +384,18 @@
     if (cAstro && cRules) {
       mergeCards(cAstro, [cRules], '历法重算与规则出处');
     }
-    // 双栏按真实高度降序贪心（LPT）均衡分配，彻底消除左右栏高度差与大面积空白
-    var cols = $$('.set-col', grid);
-    if (cols.length >= 2) {
-      var remaining = $$('.set-block, .panel', grid).filter(function (el) {
-        return el.parentElement && el.parentElement.classList.contains('set-col');
+    // 固定设置顺序，异步加载资料或切换主题时保持位置。
+    const columns = $$('.set-col', grid);
+    const first = ['setThemeTitle','setFontTitle','setKeyTitle'];
+    const second = ['setSyncTitle','setUpdateTitle'];
+    [first, second].forEach((titles, index) => {
+      const column = columns[index];
+      if (!column) return;
+      titles.forEach((id, position) => {
+        const card = document.getElementById(id)?.closest('.set-block');
+        if (card && column.children[position] !== card) column.insertBefore(card, column.children[position] || null);
       });
-      var measured = remaining.map(function (card) {
-        return { el: card, h: Math.max(120, card.getBoundingClientRect().height || card.offsetHeight || 240) };
-      });
-      measured.sort(function (a, b) { return b.h - a.h; });
-      var h0 = 0, h1 = 0;
-      measured.forEach(function (item) {
-        if (h0 <= h1) { cols[0].appendChild(item.el); h0 += item.h; }
-        else { cols[1].appendChild(item.el); h1 += item.h; }
-      });
-    }
+    });
   }
 
   function bootV100() {
@@ -398,14 +407,13 @@
       window.__v100Plate.bindStarClickHighlight();
       window.__v100Plate.bindPlateAndSaveControls();
     }
-    // 等动态设置卡片（desktop-bridge / app-core）挂载完毕后合并与平衡
-    setTimeout(organizeSettingsPage, 450);
-    setTimeout(organizeSettingsPage, 1200);
-    document.addEventListener('click', function (e) {
-      if (e.target.closest('[data-route="settings"]')) setTimeout(organizeSettingsPage, 120);
-      if (e.target.closest('[data-route="study"]')) setTimeout(function () {
-        if (window.__v100) { window.__v100.mountStudyHero(); window.__v100.syncStudyHeroData(); }
-      }, 120);
+    // 仅进入设置或学习空间时执行。普通点击不移动卡片，避免焦点丢失。
+    document.addEventListener('liuyao:view',({detail:view})=>{
+      if(view==='settings')organizeSettingsPage();
+      if(view==='study'&&window.__v100){
+        window.__v100.mountStudyHero();
+        window.__v100.syncStudyHeroData();
+      }
     });
   }
 

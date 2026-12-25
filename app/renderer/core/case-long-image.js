@@ -7,13 +7,13 @@
   }
   function wrap(ctx,text,max,font,size){
     ctx.font=font;
-    var per=Math.max(8,Math.floor(max/(size||26)));
+    var width=0;
     var out=[],line='';
-    for(var i=0;i<text.length;i++){
-      var ch=text[i];
-      if(ch==='\n'){ if(line) out.push(line); line=''; continue; }
-      line+=ch;
-      if(line.length>=per){ out.push(line); line=''; }
+    for(const ch of text){
+      if(ch==='\n'){if(line.trim())out.push(line.trim());line='';width=0;continue;}
+      const advance=ctx.measureText(ch).width;
+      if(line && width+advance>max){out.push(line.trim());line='';width=0;}
+      line+=ch;width+=advance;
     }
     if(line) out.push(line);
     return out;
@@ -29,15 +29,16 @@
     if(!rows.length) return y0;
     var ink='#1F1E1B', ink2='#5B564B', seal='#A63A2E', line='rgba(90,70,40,.18)';
     g.textBaseline='middle';
-    var y=y0+18;
+    var y=y0+18, centers=[];
     for(var i=0;i<rows.length;i++){
+      centers.push(y);
       var r=rows[i], ben=r.querySelector('.p6-ben'), bian=r.querySelector('.p6-bian');
       var beast=txt(r,'.p6-beast');
       var kin=txt(ben,'.p6-kin'), gz=txt(ben,'.p6-gz'), wx=txt(ben,'.p6-wx');
       var yao=ben?ben.querySelector('.p6-yao'):null;
       var moving=!!(yao&&yao.classList.contains('is-move'));
       var yin=!!(yao&&yao.classList.contains('is-yin'));
-      var marks=[]; if(ben) ben.querySelectorAll('.p6-mark em').forEach(function(e){ marks.push(String(e.textContent||'').trim()); });
+      var marks=[]; if(ben) ben.querySelectorAll('.p6-mark em:not(.p6-move-sym):not(.p6-move)').forEach(function(e){ marks.push(String(e.textContent||'').trim()); });
       var fu=txt(ben,'.p6-sub') || txt(r,'.p6-fu-col.is-missing .p6-fu-txt');
       var col=moving?seal:ink;
       g.fillStyle=ink2; g.font='400 20px "Songti SC",serif'; g.fillText(beast,72,y);
@@ -45,7 +46,7 @@
       g.fillText(kin,146,y); g.fillText(gz,226,y); g.fillText(wx,306,y);
       g.fillStyle=col; drawYao(g,380,y,165,yin,moving,col);
       g.fillStyle=seal; g.font='400 18px sans-serif';
-      if(marks.length) g.fillText(marks.join(' '),630,y);
+      if(marks.length) g.fillText(marks.join(' '),608,y,72);
       if(moving){ g.fillStyle=seal; g.fillText(yin?'×→':'○→',558,y); }
       if(fu){ g.fillStyle=ink2; g.font='400 17px "Songti SC",serif'; g.fillText(fu,146,y+26,270); }
       var bYao=bian?bian.querySelector('.p6-yao'):null;
@@ -62,9 +63,44 @@
       }
       y+=fu?84:62;
     }
+    drawAnnotations(g,src,rows,centers);
     g.strokeStyle=line; g.lineWidth=1;
     g.beginPath(); g.moveTo(72,y-20); g.lineTo(1008,y-20); g.stroke();
     return y;
+  }
+  // 将详情页可见的标注按各爻的实际行中心映射到纸面，跳过工具栏和操作手柄。
+  function drawAnnotations(g,src,rows,centers){
+    const svg=src.querySelector('.mini-plate .pdraw-svg');
+    if(!svg || !svg.getClientRects().length)return;
+    const rect=svg.getBoundingClientRect(), view=svg.viewBox.baseVal;
+    if(!rect.height || !view.width || centers.length<2)return;
+    const sourceY=Array.from(rows,r=>{
+      const b=r.getBoundingClientRect();
+      return (b.top+b.height/2-rect.top)*view.height/rect.height;
+    });
+    const point=(x,y)=>{
+      let k=1;
+      while(k<sourceY.length-1 && y>sourceY[k])k++;
+      const t=(y-sourceY[k-1])/Math.max(1,sourceY[k]-sourceY[k-1]);
+      const outY=centers[k-1]+t*(centers[k]-centers[k-1]);
+      return [PAD+x*(W-2*PAD)/view.width,Math.max(centers[0]-28,Math.min(centers.at(-1)+28,outY))];
+    };
+    g.save();g.lineWidth=3.5;g.lineJoin=g.lineCap='round';g.globalAlpha=.86;
+    for(const el of svg.querySelectorAll('.pdraw-layer line,.pdraw-layer polyline')){
+      const pts=el.points?Array.from(el.points,p=>point(p.x,p.y)):
+        [point(el.x1.baseVal.value,el.y1.baseVal.value),point(el.x2.baseVal.value,el.y2.baseVal.value)];
+      if(pts.length<2)continue;
+      g.strokeStyle=g.fillStyle=el.getAttribute('stroke')||'#B23327';
+      g.setLineDash(el.hasAttribute('stroke-dasharray')?[8,6]:[]);
+      g.beginPath();g.moveTo(...pts[0]);for(const p of pts.slice(1))g.lineTo(...p);g.stroke();
+      if(el.hasAttribute('marker-end')){
+        const [x,y]=pts[1],angle=Math.atan2(y-pts[0][1],x-pts[0][0]);
+        g.beginPath();g.moveTo(x,y);
+        for(const d of [-.45,.45])g.lineTo(x-17*Math.cos(angle+d),y-17*Math.sin(angle+d));
+        g.closePath();g.fill();
+      }
+    }
+    g.restore();
   }
   function draw(src){
     /* Export as a legible paper document in either screen theme. */
@@ -81,7 +117,7 @@
         if(n.nodeType!==1) continue;
         if(n.hidden || n.getAttribute('aria-hidden')==='true') continue;
         try { var cs=getComputedStyle(n); if(cs.display==='none'||cs.visibility==='hidden') continue; } catch(e) {}
-        if(SKIP.test(n.tagName)) continue;
+        if(SKIP.test(n.tagName) || n.matches('.case-pillars-row,.pdraw-toolbar,.pdraw-svg,.plate6-head')) continue;
         if(n.className && String(n.className).indexOf('fe-save-img')>=0) continue;
         if(n.classList && (n.classList.contains('plate6-row')||n.classList.contains('p6-ben')||n.classList.contains('p6-bian'))) continue;
         if(n.classList && n.classList.contains('ph6-pillars')) {
@@ -99,14 +135,14 @@
     var titleFont='600 46px "Songti SC",serif', bodyFont='400 24px "Songti SC",serif';
     var lines=wrap(probe,body,W-PAD*2,bodyFont,24);
     var nr=src.querySelectorAll('.plate6-row').length;
-    var fuRows=Array.prototype.slice.call(src.querySelectorAll('.plate6-row')).filter(function(r){return !!txt(r,'.p6-sub');}).length;
+    var fuRows=Array.prototype.slice.call(src.querySelectorAll('.plate6-row')).filter(function(r){return !!(txt(r,'.p6-sub')||txt(r,'.p6-fu-col.is-missing .p6-fu-txt'));}).length;
     var plateH=nr? nr*62+fuRows*22+58 : 0;
     var H=PAD+70+28+plateH+lines.length*40+PAD+44;
     var c=document.createElement('canvas'); c.width=W; c.height=H;
     var g=c.getContext('2d');
     g.fillStyle=paper; g.fillRect(0,0,W,H);
     g.fillStyle=ink; g.font=titleFont; g.textBaseline='top';
-    g.fillText(String(title).trim().slice(0,30), PAD, PAD);
+    g.fillText(String(title).trim().slice(0,30), PAD, PAD,W-2*PAD);
     g.strokeStyle=line; g.lineWidth=2;
     g.beginPath(); g.moveTo(PAD,PAD+66); g.lineTo(W-PAD,PAD+66); g.stroke();
     var y=PAD+96;

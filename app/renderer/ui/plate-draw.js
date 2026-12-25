@@ -470,17 +470,20 @@
       });
     }
 
+    let observer;
     if (window.ResizeObserver) {
       try {
-        new ResizeObserver(function () {
+        observer=new ResizeObserver(function () {
           if (state.items.length || state.active) render();
-        }).observe(stage);
+        });
+        observer.observe(stage);
       } catch (e) {}
     }
 
     render();
 
     return {
+      destroy:()=>observer?.disconnect(),
       render: render,
       setActive: function (v) { state.active = !!v; render(); },
       exportData: function () { return cloneList(state.items); },
@@ -537,38 +540,31 @@
       head.appendChild(btn);
     }
 
+    caseBoard?.destroy();
     caseBoard = createBoard({
       stage: scroll,
       toggleBtn: btn,
       scopeId: 'case',
       initialItems: caseObj.drawings || [],
-      onSave: function (items) {
-        caseObj.drawings = items;
-        if (window.CApp && typeof window.CApp.cases === 'function' && window.CSaveCasesNow) {
-          var list = window.CApp.cases();
-          for (var i = 0; i < list.length; i++) {
-            if (list[i].id === caseObj.id) {
-              list[i].drawings = items;
-              break;
-            }
-          }
-          window.CSaveCasesNow(list);
+      onSave: async function (items) {
+        if (!await window.CApp.saveDrawings(caseObj.id,items)) {
+          window.CApp.toast('标注未写入，请稍后重试');
+          return;
         }
       }
     });
   }
 
   document.addEventListener('keydown', function (e) {
-    if ((e.key === 'Delete' || e.key === 'Backspace') && document.activeElement && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
-      if (mainBoard && mainBoard.removeSelected()) e.preventDefault();
-      else if (caseBoard && caseBoard.removeSelected()) e.preventDefault();
-    }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-      var activeBar = $('.pdraw-toolbar:not([hidden])');
-      if (activeBar) {
-        var u = activeBar.querySelector('[data-pdraw-act="undo"]');
-        if (u && !u.disabled) { e.preventDefault(); u.click(); }
-      }
+    if(e.defaultPrevented||e.isComposing||e.keyCode===229||document.querySelector('dialog[open],.cmdk.is-on,#saveModal.is-on'))return;
+    if(document.activeElement?.closest('input,textarea,select,[contenteditable]'))return;
+    const bar=Array.from(document.querySelectorAll('.pdraw-toolbar:not([hidden])')).find(el=>el.getClientRects().length);
+    if(!bar)return;
+    const board=bar.closest('#caseDetail')?caseBoard:mainBoard;
+    if((e.key==='Delete'||e.key==='Backspace')&&board?.removeSelected())e.preventDefault();
+    if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'){
+      const undo=bar.querySelector('[data-pdraw-act="undo"]');
+      if(undo&&!undo.disabled){e.preventDefault();undo.click()}
     }
   });
 
@@ -590,7 +586,7 @@
         var id = favBtn ? favBtn.getAttribute('data-id') : '';
         if (!id || !window.CApp || typeof window.CApp.cases !== 'function') return;
         var cur = window.CApp.cases().find(function (x) { return String(x.id) === String(id); });
-        if (cur) setTimeout(function () { mountCaseBoard(cur); }, 20);
+        if (cur) mountCaseBoard(cur);
       }).observe(cd, { childList: true });
     }
   }

@@ -107,7 +107,7 @@
   function extractMonthDayFromText(txt) {
     var m = '', d = '';
     var mm = String(txt || '').match(/([甲乙丙丁戊己庚辛壬癸]?[子丑寅卯辰巳午未申酉戌亥])月/);
-    if (mm) m = mm[1].slice(-1);
+    if (mm) m = mm[1];
     var dm = String(txt || '').match(/([甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥])日/);
     if (dm) d = dm[1];
     return { month: m, day: d };
